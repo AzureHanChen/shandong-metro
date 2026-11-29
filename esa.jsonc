@@ -1,0 +1,6 @@
+{
+  "name": "kirai-metro",
+  "assets": {
+    "directory": "./dist"
+  }
+}
