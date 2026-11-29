@@ -110,29 +110,31 @@
     const title = CM.I18n && CM.I18n.get() === 'en' ? h('h1', { class: 'start-title' }, '城市与地铁') : h('h1', { class: 'start-title' }, '城市', h('span', { class: 'yu' }, '与'), '地铁');
     const wrap = h('div', { class: 'start-wrap' },
       title, h('div', { html: TITLE_DECO }),
+      h('div', { class: 'start-edition' },
+        h('div', { class: 'se-top' },
+          h('span', { class: 'se-dot' }),
+          h('b', null, '山东七市专题版'),
+          h('span', { class: 'se-tag' }, '非官方开源二改')),
+        h('div', { class: 'se-cities' }, '济南 · 青岛 · 烟台 · 淄博 · 临沂 · 潍坊 · 济宁')),
       h('div', { class: 'start-menu' },
-        btn('play', '开始游戏', function () { self.showMapSelect(null, 'fwd'); }, { primary: true, sub: '选择地图' }),
+        btn('play', '开始游戏', function () { self.showMapSelect(null, 'fwd'); }, { primary: true, sub: '7 座齐鲁城市' }),
         btn('clock', '继续游戏', function () { if (latest) self.loadSlot(latest.slotId); }, { disabled: !latest, sub: latest ? ((CM.MAPS[latest.map || 'jn'] || {}).name || '') + ' · ' + latest.date[0] + '年' + latest.date[1] + '月' : '暂无存档' }),
         btn('gear', '设置', function () { self.showSettings(); }),
         btn('power', '退出', function () { self.quitGame(); })),
       CM.MAPS.tutorial ? h('button', { class: 'start-learn', onclick: function () { self.showMapSelect('tutorial'); } }, ic('help', 16), h('span', null, '第一次玩？先试试'), h('b', null, '新手教程 · 青湾'), ic('chev', 14)) : null,
       !storageOk ? h('div', { class: 'callout bad', style: { marginTop: '14px' } }, ic('error'), h('div', { class: 'ct' }, '当前浏览器禁止本地存储，进度将无法自动保存。')) : null,
-      h('div', { class: 'callout', style: { marginTop: '14px', textAlign: 'left', fontSize: '12.5px', lineHeight: '1.55' } },
-        ic('info'),
-        h('div', { class: 'ct' },
-          h('b', null, '山东七市专题版（非官方二改）'),
-          '：收录济南、青岛、烟台、淄博、临沂、潍坊、济宁七座真实城市（50–66 km 都市圈，含 2000–2040 历史与规划展望）。基于 ',
-          h('a', { href: 'https://github.com/VinsonFung/city-and-metro', target: '_blank', rel: 'noopener' }, 'VinsonFung/city-and-metro'),
-          ' 非商业修改，完整保留原作者版权与许可。由 ',
+      h('div', { class: 'start-foot-card' },
+        h('div', { class: 'sf-row' },
           h('a', { href: 'https://www.kirai.cn/', target: '_blank', rel: 'noopener' }, 'AzureHanChen · kirai.cn'),
-          ' 改编维护，源码开源于 ',
-          h('a', { href: 'https://github.com/AzureHanChen/shandong-metro', target: '_blank', rel: 'noopener' }, 'GitHub'),
-          '。')),
-      h('div', { class: 'start-foot' }, '规划地铁、改变出行、塑造齐鲁都市圈。', h('br'),
-        h('a', { href: 'LICENSE.txt', target: '_blank', rel: 'noopener' }, '原版 © 2026 VinsonFung · 仅限非商业使用'), ' · ',
-        h('a', { href: 'https://www.kirai.cn/', target: '_blank', rel: 'noopener' }, '山东版 © AzureHanChen (kirai.cn)'), h('br'),
-        h('a', { href: 'https://www.aliyun.com/product/esa', target: '_blank', rel: 'noopener' }, '由阿里云 ESA 驱动'), ' · ',
-        h('a', { href: 'https://www.openstreetmap.org/copyright', target: '_blank', rel: 'noopener' }, '地图 © OpenStreetMap 贡献者 · ODbL'), ' · v' + CFG.GAME_VERSION));
+          h('span', { class: 'sf-sep' }, '·'),
+          h('a', { href: 'https://github.com/AzureHanChen/shandong-metro', target: '_blank', rel: 'noopener' }, 'GitHub 开源'),
+          h('span', { class: 'sf-sep' }, '·'),
+          h('button', { class: 'sf-link', onclick: function () { self.showAboutMod(function () { self.showStart(); }); } }, '关于与许可')),
+        h('div', { class: 'sf-sub' },
+          '基于 ', h('a', { href: 'https://github.com/VinsonFung/city-and-metro', target: '_blank', rel: 'noopener' }, 'VinsonFung'), ' 非商业改编',
+          ' · ', h('a', { href: 'https://www.aliyun.com/product/esa', target: '_blank', rel: 'noopener' }, '阿里云 ESA 驱动'),
+          ' · ', h('a', { href: 'https://www.openstreetmap.org/copyright', target: '_blank', rel: 'noopener' }, '© OSM'),
+          ' · v' + CFG.GAME_VERSION)));
     // 右上角：公告、官方社区和主题共用按钮样式；外链保留当前游戏页面。
     const news = h('button', { class: 'corner-btn' + (newsSeen() ? '' : ' dot'), 'data-tip': '更新公告', 'aria-label': '更新公告', onclick: function () { self.showNews(function () { self.showStart(); }); } }, ic('megaphone'));
     const social = function (icon, label, href) {
@@ -494,6 +496,26 @@
       h('div', { class: 'card-head' }, h('span', { class: 'badge b-violet' }, ic('megaphone')), h('div', { class: 'grow' }, h('h2', null, '更新公告'), h('div', { class: 'tiny muted' }, '当前版本 V' + CFG.GAME_VERSION)),
         h('button', { class: 'iconbtn', 'data-tip': '关闭', 'data-key': 'Esc', onclick: close }, ic('close'))),
       list);
+    this.openScreen(card, close);
+  };
+
+  // ======================== 山东版关于与许可 ========================
+  UI.prototype.showAboutMod = function (onBack) {
+    const self = this;
+    const close = function () { if (onBack) onBack(); else self.closeScreen(); };
+    const card = h('div', { class: 'card news' },
+      h('div', { class: 'card-head' },
+        h('span', { class: 'badge b-teal' }, ic('info')),
+        h('div', { class: 'grow' },
+          h('h2', null, '山东七市专题版 · 关于与许可'),
+          h('div', { class: 'tiny muted' }, '非官方开源二改 · 仅限非商业使用')),
+        h('button', { class: 'iconbtn', 'data-tip': '关闭', 'data-key': 'Esc', onclick: close }, ic('close'))),
+      h('div', { class: 'about-mod-body' },
+        h('p', null, '收录济南、青岛、烟台、淄博、临沂、潍坊、济宁七座山东真实城市（50–66 km 都市圈与真实行政区划，涵盖 2000–2040 历史演进与规划展望）。首页动态背景取材自济南城景与济南地铁 1/2/3/4/6/7 号线走廊。'),
+        h('ul', { class: 'news-b' },
+          h('li', null, h('b', null, '改编与维护：'), h('a', { href: 'https://www.kirai.cn/', target: '_blank', rel: 'noopener' }, 'AzureHanChen · kirai.cn'), '（', h('a', { href: 'https://github.com/AzureHanChen/shandong-metro', target: '_blank', rel: 'noopener' }, 'GitHub 开源仓库'), '）'),
+          h('li', null, h('b', null, '原版项目：'), '基于 ', h('a', { href: 'https://github.com/VinsonFung/city-and-metro', target: '_blank', rel: 'noopener' }, 'VinsonFung/city-and-metro'), ' 修改，完整保留原作者版权与 ', h('a', { href: 'LICENSE.txt', target: '_blank', rel: 'noopener' }, 'Non-Commercial Use License 1.0'), ' 协议。'),
+          h('li', null, h('b', null, '地图与部署：'), '地理底图源自 ', h('a', { href: 'https://www.openstreetmap.org/copyright', target: '_blank', rel: 'noopener' }, 'OpenStreetMap'), '（ODbL 1.0）；在线站点由 ', h('a', { href: 'https://www.aliyun.com/product/esa', target: '_blank', rel: 'noopener' }, '阿里云 ESA'), ' 驱动。'))));
     this.openScreen(card, close);
   };
 })(window.CM);
