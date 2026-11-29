@@ -123,12 +123,15 @@
           h('b', null, '山东七市专题版（非官方二改）'),
           '：收录济南、青岛、烟台、淄博、临沂、潍坊、济宁七座真实城市（50–66 km 都市圈，含 2000–2040 历史与规划展望）。基于 ',
           h('a', { href: 'https://github.com/VinsonFung/city-and-metro', target: '_blank', rel: 'noopener' }, 'VinsonFung/city-and-metro'),
-          ' 非商业修改，完整保留原作者版权与许可。源码开源于 ',
-          h('a', { href: 'https://github.com/AzureHanChen/shandong-metro', target: '_blank', rel: 'noopener' }, 'GitHub · shandong-metro'),
+          ' 非商业修改，完整保留原作者版权与许可。由 ',
+          h('a', { href: 'https://www.kirai.cn/', target: '_blank', rel: 'noopener' }, 'AzureHanChen · kirai.cn'),
+          ' 改编维护，源码开源于 ',
+          h('a', { href: 'https://github.com/AzureHanChen/shandong-metro', target: '_blank', rel: 'noopener' }, 'GitHub'),
           '。')),
       h('div', { class: 'start-foot' }, '规划地铁、改变出行、塑造齐鲁都市圈。', h('br'),
         h('a', { href: 'LICENSE.txt', target: '_blank', rel: 'noopener' }, '原版 © 2026 VinsonFung · 仅限非商业使用'), ' · ',
-        h('a', { href: 'https://github.com/AzureHanChen/shandong-metro', target: '_blank', rel: 'noopener' }, '山东版开源仓库'), h('br'),
+        h('a', { href: 'https://www.kirai.cn/', target: '_blank', rel: 'noopener' }, '山东版 © AzureHanChen (kirai.cn)'), h('br'),
+        h('a', { href: 'https://www.aliyun.com/product/esa', target: '_blank', rel: 'noopener' }, '由阿里云 ESA 驱动'), ' · ',
         h('a', { href: 'https://www.openstreetmap.org/copyright', target: '_blank', rel: 'noopener' }, '地图 © OpenStreetMap 贡献者 · ODbL'), ' · v' + CFG.GAME_VERSION));
     // 右上角：公告、官方社区和主题共用按钮样式；外链保留当前游戏页面。
     const news = h('button', { class: 'corner-btn' + (newsSeen() ? '' : ' dot'), 'data-tip': '更新公告', 'aria-label': '更新公告', onclick: function () { self.showNews(function () { self.showStart(); }); } }, ic('megaphone'));

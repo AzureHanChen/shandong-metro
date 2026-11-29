@@ -2,7 +2,8 @@
 
 > **声明**：本项目是基于 **[VinsonFung/city-and-metro](https://github.com/VinsonFung/city-and-metro)** 的**非官方、非商业修改版**，完整保留原作者版权声明、[非商业使用许可证 1.0](LICENSE.txt) 与 [第三方许可声明](THIRD_PARTY_NOTICES.txt)。严禁用于任何商业用途。
 
-- **在线游玩**：[https://metro.kirai.cn/](https://metro.kirai.cn/)
+- **在线游玩**：[https://metro.kirai.cn/](https://metro.kirai.cn/)（由 [阿里云 ESA](https://www.aliyun.com/product/esa) 驱动）
+- **改编维护**：[AzureHanChen](https://www.kirai.cn/)（[www.kirai.cn](https://www.kirai.cn/)）
 - **原版项目**：[VinsonFung/city-and-metro](https://github.com/VinsonFung/city-and-metro)（[在线原版](https://city-and-metro.pages.dev/)）
 
 ---
