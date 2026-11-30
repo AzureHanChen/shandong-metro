@@ -664,8 +664,9 @@
     });
     const ak = regions.findIndex(function (r) { return r.id === 'airport'; });
     this.airportBox = D.airport && ak >= 0 && sn[ak] ? regions[ak].bbox : null;
-    // 区名标注位置：所列街道的质心
+    // 区名标注位置：支持显式坐标 [名, x, y]（锚定城区中心，不被远郊/山地拉偏）或街道质心
     this.districtLabels = (D.districtLabels || []).map(function (dl) {
+      if (typeof dl[1] === 'number' && typeof dl[2] === 'number') return [dl[0], dl[1], dl[2]];
       const feats = Geo.admin.filter(function (f) { return dl[1].indexOf(f.name) >= 0; });
       if (!feats.length) return null;
       const tmp = new Uint8Array(N); Geo.fill(tmp, W, H, 1, feats);
@@ -1264,7 +1265,8 @@
       const rg = c >= 0 ? self.regions[self.region[c]] : D.defaultRegion;
       // roadsAtStart（v2.9）：开局时已经建成的城市，既有道路一开始就在，片区开放只决定能不能建设
       g.year = rg.scenic || rg.open == null || D.roadsAtStart ? CFG.START.y : Math.max(CFG.START.y, rg.open);
-      if (g.cls === 2 && !(g.flags & 3) && !rg.scenic && !rg.park && !rg.hub && !rg.empty && !rg.passOnly && !rg.lockNote) g.grow = true;
+      // 仅对晚于开局开放的新区次干道启用随开发渐进显现，避免老城与主干路网出现大量断头路
+      if (g.cls === 2 && g.year > CFG.START.y && !(g.flags & 3) && !rg.scenic && !rg.park && !rg.hub && !rg.empty && !rg.passOnly && !rg.lockNote) g.grow = true;
     }
     // linkRoadYears（v2.8）：没有名称的快速路匝道跟随相连的晚通车道路，快速路还没修时匝道不先出现（连续匝道逐轮传递）
     if (D.linkRoadYears) {
@@ -1372,7 +1374,8 @@
         if (street[c] || (i > 0 && street[c - 1]) || (i < W - 1 && street[c + 1]) ||
             (c >= W && street[c - W]) || (c + W < N && street[c + W])) urban++;
       }
-      if ((!cells.length || urban * 3 < cells.length) && !saved?.has(grownRoadKey(g))) continue;
+      // 新区开放 2 年后或沿线达到 20% 城市化即完整连通该段道路，防止出现断头路
+      if (year < g.year + 2 && (!cells.length || urban * 5 < cells.length) && !saved?.has(grownRoadKey(g))) continue;
       this.buildRoadGroup(k, year); opened++;
     }
     if (opened) { this.version++; this.roadGrowthVersion++; }
