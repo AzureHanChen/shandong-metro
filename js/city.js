@@ -101,10 +101,15 @@
       }
       p *= 0.7 + 0.6 * U.fbm(cx * 0.3, cy * 0.3, seed + 3);
       jb *= 0.65 + 0.7 * U.hash2(i, j, seed + 5);
+      // 真实路网密度调制：城市化严格贴合真实 OSM 街区路网，避免以中心点为圆心“喷漆画圆”
+      const rd = this.roadDens ? this.roadDens[c] : 1;
+      const rdMul = 0.08 + 1.35 * rd;
+      p *= rdMul; jb *= rdMul;
       // 林地与未开放区域人口较少
       p *= 1 - 0.6 * this.wood[c]; jb *= 1 - 0.6 * this.wood[c];
       p *= hills.homes[c]; jb *= hills.jobs[c];
-      const urban = (p + jb) * ds > 2600;
+      const regOpen = this.regionOpen[this.region[c]];
+      const urban = regOpen && rd >= 0.16 && (p + jb) * ds > 2200;
       if (urban && L !== LU.LANDMARK) {
         this.lu[c] = this.plan[c];
         const f = luSplit(this.lu[c]);
@@ -674,6 +679,40 @@
       for (let c = 0; c < N; c++) if (tmp[c] && self.landFrac[c] >= 0.5) { x += c % W + 0.5; y += ((c / W) | 0) + 0.5; n++; }
       return n ? [dl[0], x / n, y / n] : null;
     }).filter(Boolean);
+    // 真实 OSM 路网密度场（0..1）：用于在开局与逐月生长中让城市轮廓贴合真实街区路网而非圆形光斑
+    const rraw = new Float32Array(N);
+    const splatRoad = function (pts, wt) {
+      for (let q = 0; q + 3 < pts.length; q += 2) {
+        const x0 = pts[q], y0 = pts[q + 1], x1 = pts[q + 2], y1 = pts[q + 3];
+        const len = Math.hypot(x1 - x0, y1 - y0);
+        const steps = Math.max(1, Math.ceil(len * 2));
+        const dw = wt * Math.min(1.2, Math.max(0.25, len / steps));
+        for (let s = 0; s <= steps; s++) {
+          const xi = Math.floor(x0 + (x1 - x0) * s / steps), yi = Math.floor(y0 + (y1 - y0) * s / steps);
+          if (xi >= 0 && xi < W && yi >= 0 && yi < H) rraw[yi * W + xi] += dw;
+        }
+      }
+    };
+    for (const s of Geo.streets || []) splatRoad(s.p, 0.9);
+    for (const r of Geo.roads || []) {
+      const wt = r.cls === 2 ? 0.65 : (r.cls === 3 ? 0.35 : 0.12);
+      splatRoad(r.p, wt);
+    }
+    const rdens = new Float32Array(N);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      let acc = 0, wsum = 0;
+      for (let dy = -1; dy <= 1; dy++) {
+        const yy = y + dy; if (yy < 0 || yy >= H) continue;
+        for (let dx = -1; dx <= 1; dx++) {
+          const xx = x + dx; if (xx < 0 || xx >= W) continue;
+          const k = (dx === 0 && dy === 0) ? 4 : ((dx === 0 || dy === 0) ? 2 : 1);
+          acc += rraw[yy * W + xx] * k; wsum += k;
+        }
+      }
+      rdens[y * W + x] = 1 - Math.exp(-(acc / wsum) * 0.85);
+    }
+    this.roadDens = rdens;
+
     // 建筑避让栅格：水域、道路、铁路处不放建筑（1 支路，2 干道/铁路，3 水域）
     const BW = W * BS, BH = H * BS;
     this.BS = BS; this.BW = BW; this.BH = BH;
@@ -1946,9 +1985,10 @@
       const acc = ctx.zoneAccess ? ctx.zoneAccess[this.zoneOf(c)] : 0.3;
       let seed = 1;
       const nk = NK[c];
-      if (nk > 1.05 && (this.street[c] || nb > 0 || st > 0 || this.nearArt[c])) { nb = Math.max(nb, 0.5); if (!this.street[c]) seed = 0.8; }
+      const rd = this.roadDens ? this.roadDens[c] : 1;
+      if (nk > 1.05 && (this.street[c] || nb > 0 || st > 0 || this.nearArt[c] || rd >= 0.35)) { nb = Math.max(nb, 0.5); if (!this.street[c]) seed = 0.85; }
       else if (!this.street[c]) {
-        if (nb < 0.2 && st === 0 && !this.nearArt[c]) continue;
+        if (nb < 0.2 && st === 0 && !this.nearArt[c] && rd < 0.45) continue;
         seed = 0.35 + (this.nearArt[c] ? 0.3 : 0);
       }
       const rnd = 0.6 + 0.8 * U.hash2(c, mi, this.seed + 31);
@@ -1957,7 +1997,8 @@
       const rgk = this.regions[this.region[c]].growK;
       if (rgk) { kR *= rgk[0]; kJ *= rgk[1] != null ? rgk[1] : rgk[0]; }
       if (gb && (i < gb[0] || j < gb[1] || i >= gb[0] + gb[2] || j >= gb[1] + gb[3])) { kR *= goP; kJ *= goJ; }
-      kR *= nk; kJ *= nk;
+      const rdW = 0.12 + 1.85 * rd;
+      kR *= nk * rdW; kJ *= nk * rdW;
       if (remR > 0) { wR[c] = remR * (0.25 + acc) * (1 + 1.6 * st) * (0.3 + nb) * rnd * seed * kR * (1 + GL.res * pw * pf); sR += wR[c]; }
       if (remJ > 0) {
         const comBoost = (P === LU.COM || P === LU.MIX) ? 2.0 * ecom : 1;

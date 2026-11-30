@@ -150,7 +150,7 @@
       { name: '青岛港—黄岛轮渡', piers: ['青岛轮渡', '黄岛轮渡'], n: 2, color: '#f4f1e8', pts: [llW(36.068, 120.298), llW(36.009, 120.220)] },
     ] },
     landmarks: [
-      xy(36.061, 120.319, { id: 'qd_zhanqiao', name: '栈桥', w: 400, d: 30, year: 1892, kind: 'traditional', h: 15 }),
+      xy(36.063, 120.319, { id: 'qd_zhanqiao', name: '栈桥', w: 400, d: 30, year: 1892, kind: 'traditional', h: 15 }),
       xy(36.063, 120.382, { id: 'qd_wusi', name: '五四广场', w: 280, d: 200, year: 1997, kind: 'memorial', h: 30 }),
       xy(36.054, 120.394, { id: 'qd_sailing', name: '奥帆中心', w: 420, d: 280, year: 2008, kind: 'stadium', h: 35 }),
       xy(36.051, 120.344, { id: 'qd_badaguan', name: '八大关', w: 400, d: 300, year: 1931, kind: 'traditional', h: 18 }),
@@ -161,7 +161,7 @@
       xy(35.955, 120.185, { id: 'qd_tangdao', name: '唐岛湾·西海岸中心', w: 260, d: 200, year: 2014, kind: 'skyscraper', h: 240 }),
       xy(35.925, 120.095, { id: 'qd_movie', name: '东方影都', w: 500, d: 340, year: 2018, kind: 'expo', h: 32 }),
       xy(36.067, 120.335, { id: 'qd_ouc', name: '中国海洋大学鱼山校区', w: 550, d: 450, year: 1924, kind: 'campus' }),
-      xy(36.073, 120.415, { id: 'qd_qdu', name: '青岛大学', w: 700, d: 550, year: 1985, kind: 'campus' }),
+      xy(36.073, 120.410, { id: 'qd_qdu', name: '青岛大学', w: 700, d: 550, year: 1985, kind: 'campus' }),
     ],
     facilities: [
       { id: 'qd_liuting', n: '流亭国际机场（旧）', t: 'air', at: llW(36.266, 120.374), rw: [llW(36.256, 120.371), llW(36.280, 120.378)], y1: [2021, 8], pax: [[2000, 0.35], [2008, 1.2], [2019, 3.0], [2021, 2.5]], note: '2021 年 8 月关闭转场至胶东国际机场。' },
