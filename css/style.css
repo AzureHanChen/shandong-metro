@@ -4170,7 +4170,9 @@ input[type=range][disabled]::-webkit-slider-thumb { transform: none; box-shadow:
 #menubg.off .mbg-cam { animation-play-state: paused; }
 .vnode-toggle { align-self: end; white-space: nowrap; }
 @media (max-width: 760px) {
-  #menubg .mbg-cam { left: 37%; }
+  #menubg .mbg-cam { left: 46%; }
+  .start-foot-card { padding: 9px 12px; }
+  .start-foot-card .sf-sub { font-size: 10.5px; letter-spacing: -0.1px; }
   .tk-legend { gap: 6px 10px; }
   .tk-go { flex-wrap: wrap; }
   .news-card.arch-card { max-width: calc(var(--view-width) - 24px); }

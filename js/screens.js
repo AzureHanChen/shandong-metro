@@ -187,7 +187,7 @@
     };
     const filters = h('div', { class: 'ms2-filters' },
       chipRow('地区', 'globe', 'region', [['all', '全部']].concat(regions.map(function (r) { return [r, r]; }))),
-      chipRow('年代', 'calYear', 'era', [['all', '全部']].concat(eras.map(function (e) { return [String(e), eraName(e)]; }))));
+      eras.length > 1 ? chipRow('年代', 'calYear', 'era', [['all', '全部']].concat(eras.map(function (e) { return [String(e), eraName(e)]; }))) : null);
     const list = h('div', { class: 'ms2-list', role: 'listbox', 'aria-label': '地图' });
     const empty = h('div', { class: 'msel-empty hidden-el' }, ic('search', 22), h('b', null, '没有符合条件的地图'), h('span', null, '换个关键词，或把筛选改回「全部」。'),
       h('button', { class: 'btn sm', onclick: function () { F.q = ''; F.era = 'all'; F.region = 'all'; self.showMapSelect(sel); } }, '清除筛选'));
@@ -360,7 +360,7 @@
       h('div', { class: 'ms2-head' }, h('button', { class: 'iconbtn', 'data-tip': '返回主菜单', 'data-key': 'Esc', onclick: back }, ic('back')), h('h2', null, '选择地图'), h('span', { class: 'grow' }), count),
       h('div', { class: 'ms2-search' }, ic('search', 16), search, clear),
       filters,
-      h('div', { class: 'ms2-lh' }, h('span', null, '由易到难'), h('span', { class: 'tiny muted' }, '↑↓ 切换 · Enter 开始')),
+      h('div', { class: 'ms2-lh' }, h('span', null, '齐鲁七市'), h('span', { class: 'tiny muted' }, '↑↓ 切换 · Enter 开始')),
       list,
       h('div', { class: 'ms2-note' }, '每张地图的进度与存档各自独立；进入游戏时默认暂停，可以先规划线路。'));
     const root = h('div', { class: 'ms2', tabindex: '-1' }, rail, stage);
