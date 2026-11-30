@@ -1027,20 +1027,105 @@
     return Array.from(set);
   };
 
-  // 车站命名
+  // 车站命名（综合地标/设施、真实主干道与清洗后的地名，贴近国内地铁命名习惯）
   M.suggestName = function (net, x, y, city) {
     const used = new Set(Object.values(net.stations).map(function (s) { return s.name; }));
-    const cands = D.places.map(function (p) { return { n: U.stationLabel(p[0]), d: U.dist(x, y, p[1], p[2]), x: p[1], y: p[2], kind: p[3] }; }).sort(function (a, b) { return a.d - b.d || a.kind - b.kind; });
-    for (const c of cands) { if (c.d > 3.2) break; if (!used.has(c.n)) return c.n; }
-    const c0 = cands[0];
-    if (c0 && c0.d < 7) {
-      const dx = x - c0.x, dy = y - c0.y;
-      const dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? '东' : '西') : (dy > 0 ? '南' : '北');
-      const nm = c0.n + dir;
-      if (!used.has(nm)) return nm;
+    const clean = function (raw) {
+      if (!raw) return '';
+      let s = String(raw).trim()
+        .replace(/（旧）|\(旧\)/g, '')
+        .replace(/国际机场$/, '机场')
+        .replace(/商圈$/, '')
+        .replace(/(街道办事处|办事处|社区居民委员会|居民委员会|村民委员会|居委会|村委会|风景区|旅游区)$/g, '')
+        .replace(/（.*）|\(.*\)/g, '')
+        .trim();
+      if (s.length > 6 && s.indexOf('·') > 1) s = s.split('·')[0].trim();
+      s = U.stationLabel ? U.stationLabel(s) : s;
+      return s;
+    };
+    const BAD_ROAD = /^[GSXCY]\d+|高速|匝道|互通|收费站|服务区|辅路|联络线|连接线|无名|未命名|引桥|入口|出口|通道/;
+    const WEAK_PLACE = /(社区|小区|村|屯|庄|工业园|产业园|区|县|市|镇)$/;
+    const ptSegDist = function (px, py, x1, y1, x2, y2) {
+      const dx = x2 - x1, dy = y2 - y1, l2 = dx * dx + dy * dy;
+      if (l2 < 1e-9) return Math.hypot(px - x1, py - y1);
+      const t = Math.max(0, Math.min(1, ((px - x1) * dx + (py - y1) * dy) / l2));
+      return Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy));
+    };
+
+    // 1. 优先匹配 500m（2 格）内的核心设施与地标（火车站、机场、高校、医院、广场、商圈）
+    const lmCands = [];
+    const lmMap = {};
+    for (const lm of (D.landmarks || [])) {
+      if (lm.id) lmMap[lm.id] = lm;
+      const n = clean(lm.name);
+      if (!n) continue;
+      const d = U.dist(x, y, lm.x, lm.y);
+      if (d <= 2.1) lmCands.push({ n: n, d: d, p: 0 });
+    }
+    for (const f of (D.facilities || [])) {
+      const lm = f.lm ? lmMap[f.lm] : null;
+      const fx = f.at ? f.at[0] : (lm ? lm.x : null);
+      const fy = f.at ? f.at[1] : (lm ? lm.y : null);
+      if (fx == null || fy == null) continue;
+      const n = clean(f.n);
+      if (!n) continue;
+      const d = U.dist(x, y, fx, fy);
+      if (d <= 2.1) lmCands.push({ n: n, d: d, p: f.t === 'rail' || f.t === 'air' ? -0.6 : -0.2 });
+    }
+    lmCands.sort(function (a, b) { return (a.d + a.p) - (b.d + b.p); });
+    for (const c of lmCands) { if (!used.has(c.n)) return c.n; }
+
+    // 2. 收集周边命名城市道路（主干道/次干道，排除高速与编号公路）
+    const roadMap = new Map();
+    const roads = (CM.Geo && CM.Geo.roads) || [];
+    for (let i = 0; i < roads.length; i++) {
+      const r = roads[i];
+      if (!r.name || r.cls < 2 || BAD_ROAD.test(r.name)) continue;
+      const b = r.bbox;
+      if (b && (x < b[0] - 1.8 || x > b[2] + 1.8 || y < b[1] - 1.8 || y > b[3] + 1.8)) continue;
+      const p = r.p;
+      let md = Infinity;
+      for (let k = 0; k + 3 < p.length; k += 2) {
+        const d = ptSegDist(x, y, p[k], p[k + 1], p[k + 2], p[k + 3]);
+        if (d < md) md = d;
+      }
+      if (md > 1.6) continue;
+      const rn = clean(r.name);
+      if (!rn || rn.length < 2 || rn.length > 8) continue;
+      const prev = roadMap.get(rn);
+      const score = md - (r.cls >= 3 ? 0.25 : 0);
+      if (!prev || score < prev.score) roadMap.set(rn, { n: rn, d: md, cls: r.cls, score: score });
+    }
+    const roadCands = Array.from(roadMap.values()).sort(function (a, b) { return a.score - b.score; });
+
+    // 3. 收集周边地名（清洗后按距离与名称质量综合排序：优质片区名 > 附近主干道 > 村庄/社区名）
+    const placeCands = (D.places || []).map(function (p) {
+      const n = clean(p[0]);
+      const d = U.dist(x, y, p[1], p[2]);
+      const weak = !n || n.length > 7 || WEAK_PLACE.test(n);
+      return { n: n, d: d, x: p[1], y: p[2], kind: p[3], weak: weak, score: d + (weak ? 1.4 : 0) };
+    }).filter(function (c) { return c.n && c.n.length >= 2; }).sort(function (a, b) { return a.score - b.score; });
+
+    // 优质地名（非村/社区/行政区泛称）在 1.6 格内优先，其次是紧邻主干道（< 1.3 格）
+    const bestGoodPlace = placeCands.find(function (c) { return !c.weak && c.d <= 2.2 && !used.has(c.n); });
+    const bestRoad = roadCands.find(function (c) { return c.d <= 1.4 && !used.has(c.n); });
+    if (bestGoodPlace && (!bestRoad || bestGoodPlace.d <= bestRoad.d + 0.6)) return bestGoodPlace.n;
+    if (bestRoad) return bestRoad.n;
+    for (const c of placeCands) { if (c.d > 2.6) break; if (!used.has(c.n)) return c.n; }
+
+    // 4. 若主干道名已被占用，优先尝试次近交叉道路，其次「路名/地名 + 方位」
+    for (const r of roadCands) { if (!used.has(r.n)) return r.n; }
+    const anchor = placeCands.find(function (c) { return !c.weak && c.d < 6; }) || placeCands[0];
+    if (anchor && anchor.d < 6.5) {
+      const dx = x - anchor.x, dy = y - anchor.y;
+      const dirs = Math.abs(dx) > Math.abs(dy) ? [dx > 0 ? '东' : '西', dy > 0 ? '南' : '北'] : [dy > 0 ? '南' : '北', dx > 0 ? '东' : '西'];
+      for (const dir of dirs) { const nm = anchor.n + dir; if (!used.has(nm)) return nm; }
+    }
+    if (roadCands[0]) {
+      for (const dir of ['东', '西', '南', '北']) { const nm = roadCands[0].n + dir; if (!used.has(nm)) return nm; }
     }
     const rg = city.regionAt(x, y);
-    const base = rg ? rg.name.replace(/（.*）/, '') : '新区';
+    const base = rg ? clean(rg.name) : '新区';
     for (let k = 1; k < 99; k++) { const nm = base + k + '站'; if (!used.has(nm)) return nm; }
     return '新站';
   };

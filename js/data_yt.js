@@ -79,18 +79,18 @@
       { a: llW(37.646, 120.980), b: llW(37.670, 120.988), from: 2015.4 },
     ],
     regions: [
-      { id: 'tashan', name: '塔山·岱王山风景区', scenic: true, open: null, poly: taishan, relief: 180, note: '市区南部丘陵山体，不能开发' },
-      { id: 'zhifudao', name: '芝罘岛', scenic: true, open: null, poly: zhifudao, relief: 120, note: '陆连海岛，生态保护' },
+      { id: 'tashan', name: '塔山·岱王山风景区', scenic: true, open: null, geo: { park: '烟台塔山风景区' }, relief: 180, note: '市区南部丘陵山体，不能开发' },
+      { id: 'zhifudao', name: '芝罘岛', scenic: true, open: null, streets: ['芝罘岛街道'], relief: 120, note: '陆连海岛，生态保护' },
       { id: 'airport', name: '莱山旧机场片区', poly: laishanAir, open: 2016, plan: 'newtown', note: '2015 年 5 月机场转场关闭，2016 年起释放再开发' },
       { id: 'penglai_air', name: '蓬莱国际机场', poly: penglaiAir, open: null, hub: true, lockNote: '国际机场用地不开发', note: '2015 年 5 月启用，可地下设站' },
       // 第一圈层（2000 建成区）
-      { id: 'zhifu_core', name: '芝罘老城（南大街·烟台山·幸福）', streets: ['东山街道', '向阳街道', '毓璜顶街道', '奇山街道', '白石街道', '凤凰台街道', '通伸街道', '幸福街道', '芝罘岛街道'], open: 2000, plan: 'oldmix' },
+      { id: 'zhifu_core', name: '芝罘老城（南大街·烟台山·幸福·世回尧）', streets: ['东山街道', '向阳街道', '毓璜顶街道', '奇山街道', '白石街道', '凤凰台街道', '通伸街道', '幸福街道', '世回尧街道'], open: 2000, plan: 'oldmix' },
       { id: 'fushan_old', name: '福山老城（清洋）', streets: ['清洋街道'], open: 2000, plan: 'mix' },
       { id: 'kaifaqu_core', name: '烟台开发区东（福莱山·金沙滩）', streets: ['福莱山街道'], open: 2000, plan: 'resind' },
       { id: 'muping_old', name: '牟平老城（宁海·文化）', streets: ['宁海街道', '文化街道'], open: 2000, plan: 'mix' },
       // 第二圈层（2003–2009：莱山中心、芝罘南与高新区）
       { id: 'laishan', name: '莱山中心（市政府·烟大·滨海）', streets: ['滨海路街道', '黄海路街道', '初家街道'], open: 2003, plan: 'cbd', note: '2004 年市政府东迁莱山' },
-      { id: 'zhifu_s', name: '芝罘南（世回尧·只楚·黄务）', streets: ['世回尧街道', '只楚街道', '黄务街道'], open: 2005, plan: 'mix' },
+      { id: 'zhifu_s', name: '芝罘南（只楚·黄务）', streets: ['只楚街道', '黄务街道'], open: 2005, plan: 'mix' },
       { id: 'gaoxin', name: '烟台高新区（马山）', streets: ['马山街道'], district: ['烟台高新区'], open: 2008, plan: 'newtown' },
       { id: 'fushan_e', name: '福山新区（福新·东厅）', streets: ['福新街道', '东厅街道', '门楼街道'], open: 2008, plan: 'res' },
       // 第三圈层（2013–2020：八角湾、莱山南与牟平西）
@@ -106,15 +106,19 @@
     defaultRegion: { id: 'outer', name: '市界周边地区', open: 2028, plan: 'res' },
     plans: CM.PLANS || CM.DATA.plans,
     centers: [
-      xy(37.541, 121.385, { pop: 42000, jobs: 52000, r: 1.2 }), // 芝罘南大街
-      xy(37.528, 121.365, { pop: 32000, jobs: 22000, r: 1.2 }), // 世回尧
-      xy(37.470, 121.452, { pop: 22000, jobs: 30000, r: 1.3 }), // 莱山烟大
-      xy(37.558, 121.255, { pop: 22000, jobs: 34000, r: 1.5 }), // 开发区长江路
-      xy(37.625, 121.140, { pop: 8000, jobs: 14000, r: 1.5 }),  // 八角湾
-      xy(37.498, 121.268, { pop: 18000, jobs: 14000, r: 1.3 }), // 福山老城
-      xy(37.445, 121.525, { pop: 9000, jobs: 13000, r: 1.3 }),  // 高新区
-      xy(37.388, 121.600, { pop: 18000, jobs: 14000, r: 1.4 }), // 牟平老城
-      xy(37.658, 120.985, { pop: 4000, jobs: 6000, r: 1.4 }),   // 蓬莱空港
+      xy(37.541, 121.385, { pop: 42000, jobs: 52000, r: 2.4 }), // 芝罘南大街
+      xy(37.562, 121.345, { pop: 28000, jobs: 22000, r: 2.3 }), // 幸福新城
+      xy(37.532, 121.348, { pop: 28000, jobs: 22000, r: 2.2 }), // 只楚·鲁东大学
+      xy(37.515, 121.372, { pop: 26000, jobs: 20000, r: 2.2 }), // 世回尧·黄务
+      xy(37.508, 121.430, { pop: 22000, jobs: 26000, r: 2.2 }), // 莱山滨海北·市政府
+      xy(37.470, 121.452, { pop: 26000, jobs: 34000, r: 2.4 }), // 莱山烟大·佳世客
+      xy(37.435, 121.418, { pop: 14000, jobs: 16000, r: 2.0 }), // 烟台南站·初家
+      xy(37.558, 121.255, { pop: 28000, jobs: 38000, r: 2.6 }), // 开发区长江路
+      xy(37.625, 121.140, { pop: 12000, jobs: 18000, r: 2.4 }), // 八角湾
+      xy(37.498, 121.268, { pop: 22000, jobs: 18000, r: 2.2 }), // 福山老城
+      xy(37.445, 121.525, { pop: 14000, jobs: 18000, r: 2.2 }), // 高新区
+      xy(37.388, 121.600, { pop: 22000, jobs: 18000, r: 2.3 }), // 牟平老城
+      xy(37.658, 120.985, { pop: 6000, jobs: 9000, r: 2.0 }),   // 蓬莱空港
     ],
     rural: { pop: 420, jobs: 100 },
     roadYears: { '观海路': 2000, '滨海中路': 2002, '荣乌高速': 2004, '港城大街': 2006, '德润快速路': 2024, '山海快速路': 2025 },

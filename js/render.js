@@ -678,7 +678,7 @@
     if (this.game) this.renderOverview(); else this.overviewStale = true;
   };
   Renderer.prototype.resize = function () {
-    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const dpr = Math.min(1.5, window.devicePixelRatio || 1);
     const w = window.innerWidth, h = window.innerHeight;
     if (w === this.w && h === this.h && dpr === this.dpr) return;
     this.dropThemeStash();

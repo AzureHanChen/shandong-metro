@@ -720,6 +720,11 @@
     if (fn && fn.link && fn.ids) { const k = fn.ids.indexOf(f.id); if (k >= 0 && !fn.link[k]) return false; }
     const key = city.uid + ':' + f.id + ':' + city.terrainVer + ':' + city.lockVer + ':' + (city.unlockAll ? 1 : 0);
     if (servCache.has(key)) return servCache.get(key);
+    // 非枢纽设施（高校、医院、商圈等）本身所在格尚未开放时，不发布接驳任务
+    if (!f.T.hub) {
+      const fc = city.cellAt(f.x, f.y);
+      if (fc >= 0 && city.cellLocked(fc)) { servCache.set(key, false); return false; }
+    }
     const lm = f.lmK >= 0 ? CM.DATA.landmarks[f.lmK] : null;
     const R = (lm ? Math.max(lm.w || 0, lm.d || 0) / 2 / CM.CFG.CELL_M : Math.max(0.5, f.r || 0)) + 2.4;
     let ok = false;
@@ -1980,7 +1985,7 @@
 
     // 拥堵热点（排除近期出过任务的片区）
     let worst=-1,bestPotential=0;
-    const zoneOpen=function(z){let n=0,o=0;for(const c of model.zoneCells[z]){if(city.landFrac[c]<.5)continue;n++;if(!city.cellLocked(c)&&!city.regions[city.region[c]].scenic)o++;}return n>0&&o>=n/2;};   // 可建设范围按格判断（v2.2）
+    const zoneOpen=function(z){const cc=city.cellAt(model.zCx[z],model.zCy[z]);if(cc<0||city.cellLocked(cc)||city.regions[city.region[cc]].scenic)return false;let n=0,o=0;for(const c of model.zoneCells[z]){if(city.landFrac[c]<.5)continue;n++;if(!city.cellLocked(c)&&!city.regions[city.region[c]].scenic)o++;}return n>0&&o>=n*0.75;};   // 可建设范围按格判断（v2.2+：要求片区中心已开放且≥75%陆地已开放）
     if(model.trafficReady())for(let z=0;z<model.Z;z++){
       if(model.zPop[z]+model.zJobs[z]<3000||!zoneOpen(z)||!free('cong:'+z,'zoneCong')||g.zoneCong(z)<1.25||!availablePlace(model.zCx[z],model.zCy[z])||!named('减少「'+g.zoneName(z)+'」高峰汽车出行'))continue;
       if(G.dist(model.zCx[z],model.zCy[z])>12 || !G.check({ zone: z }).ok)continue;   // v2.4：离运营车站 3 km 以上的片区不发拥堵任务（偏远片区靠覆盖任务）

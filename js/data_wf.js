@@ -69,8 +69,8 @@
     regions: [
       // 严格按真实行政区与功能区划界，零缝隙
       { id: 'airport', name: '潍坊南苑机场', poly: wfAirport, open: null, hub: true, lockNote: '机场用地不开发', note: '民用机场枢纽，可地下穿越' },
-      { id: 'gaoxin', name: '潍坊高新区', poly: gaoxinPoly, open: 2003, plan: 'cbd', note: '动力装备与声学科技高地' },
-      { id: 'kuiwen_core', name: '奎文区', district: ['奎文区'], open: 2000, plan: 'cbd' },
+      { id: 'kuiwen_core', name: '奎文中心城区', seed: llW(36.707, 119.148), seedW: 1.0, seedIn: ['奎文区'], open: 2000, plan: 'cbd' },
+      { id: 'gaoxin', name: '潍坊高新区', seed: llW(36.715, 119.225), seedW: 1.15, seedIn: ['奎文区'], open: 2003, plan: 'cbd', note: '动力装备与声学科技高地' },
       { id: 'weicheng_core', name: '潍城区', district: ['潍城区'], open: 2000, plan: 'oldmix' },
       { id: 'fangzi_core', name: '坊子区', district: ['坊子区'], open: 2005, plan: 'res' },
       { id: 'hanting_core', name: '寒亭区（含潍坊北站）', district: ['寒亭区'], open: 2008, plan: 'newtown', note: '济青、潍烟与津潍高铁交汇门户' },
@@ -80,13 +80,13 @@
     defaultRegion: { id: 'outer', name: '市界周边地区', open: 2028, plan: 'res' },
     plans: CM.PLANS || CM.DATA.plans,
     centers: [
-      xy(36.707, 119.145, { pop: 36000, jobs: 48000, r: 1.2 }), // 风筝广场
-      xy(36.710, 119.105, { pop: 34000, jobs: 32000, r: 1.2 }), // 潍城老城
-      xy(36.707, 119.165, { pop: 24000, jobs: 34000, r: 1.2 }), // 市政府
-      xy(36.715, 119.220, { pop: 16000, jobs: 30000, r: 1.5 }), // 高新区
-      xy(36.765, 119.205, { pop: 16000, jobs: 14000, r: 1.3 }), // 寒亭
-      xy(36.655, 119.165, { pop: 15000, jobs: 13000, r: 1.3 }), // 坊子
-      xy(36.796, 119.189, { pop: 6000, jobs: 8000, r: 1.3 }),   // 潍坊北站
+      xy(36.707, 119.145, { pop: 38000, jobs: 50000, r: 2.4 }), // 风筝广场
+      xy(36.710, 119.105, { pop: 36000, jobs: 34000, r: 2.4 }), // 潍城老城
+      xy(36.707, 119.165, { pop: 28000, jobs: 36000, r: 2.3 }), // 市政府
+      xy(36.715, 119.220, { pop: 24000, jobs: 36000, r: 2.6 }), // 高新区
+      xy(36.765, 119.205, { pop: 20000, jobs: 18000, r: 2.3 }), // 寒亭
+      xy(36.655, 119.165, { pop: 20000, jobs: 18000, r: 2.3 }), // 坊子
+      xy(36.796, 119.189, { pop: 12000, jobs: 14000, r: 2.2 }), // 潍坊北站
     ],
     rural: { pop: 460, jobs: 110 },
     roadYears: { '青银高速': 2000, '宝通街快速路': 2022, '北海路': 2002 },

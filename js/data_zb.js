@@ -72,10 +72,10 @@
     },
     airport: null, runways: [],
     regions: [
-      // 严格按真实行政区与功能区划界，零缝隙
-      { id: 'zhangdian_w', name: '淄博新区（齐盛湖·山理工）', poly: qisheng, open: 2003, plan: 'newtown', note: '张店西拓的行政文化与高校片区' },
-      { id: 'zhangdian_n', name: '淄博高新区（含淄博北站）', poly: zdHighTech, open: 2005, plan: 'cbd', note: '2018 年济青高铁淄博北站落地' },
-      { id: 'zhangdian_core', name: '张店区', district: ['张店区'], open: 2000, plan: 'mix' },
+      // 严格按真实行政区与自然分片划界，零方格、零缝隙
+      { id: 'zhangdian_core', name: '张店中心城区', seed: llW(36.812, 118.060), seedW: 1.0, seedIn: ['张店区'], open: 2000, plan: 'mix' },
+      { id: 'zhangdian_w', name: '淄博新区（齐盛湖·山理工）', seed: llW(36.813, 117.990), seedW: 0.9, seedIn: ['张店区'], open: 2003, plan: 'newtown', note: '张店西拓的行政文化与高校片区' },
+      { id: 'zhangdian_n', name: '淄博高新区（含淄博北站）', seed: llW(36.868, 118.070), seedW: 0.95, seedIn: ['张店区'], open: 2005, plan: 'cbd', note: '2018 年济青高铁淄博北站落地' },
       { id: 'zhoucun_core', name: '周村区', district: ['周村区'], open: 2000, plan: 'mix' },
       { id: 'linzi_core', name: '临淄区', district: ['临淄区'], open: 2000, plan: 'ind' },
       { id: 'zichuan_core', name: '淄川区', district: ['淄川区'], open: 2000, plan: 'resind' },
@@ -86,14 +86,14 @@
     defaultRegion: { id: 'outer', name: '市界周边地区', open: 2028, plan: 'res' },
     plans: CM.PLANS || CM.DATA.plans,
     centers: [
-      xy(36.812, 118.055, { pop: 36000, jobs: 46000, r: 1.3 }), // 张店中心
-      xy(36.813, 118.005, { pop: 16000, jobs: 20000, r: 1.3 }), // 齐盛湖新区
-      xy(36.855, 118.065, { pop: 15000, jobs: 22000, r: 1.4 }), // 高新区
-      xy(36.803, 117.850, { pop: 22000, jobs: 20000, r: 1.3 }), // 周村
-      xy(36.960, 118.095, { pop: 16000, jobs: 15000, r: 1.3 }), // 桓台
-      xy(36.825, 118.306, { pop: 22000, jobs: 28000, r: 1.5 }), // 临淄
-      xy(36.659, 117.969, { pop: 22000, jobs: 20000, r: 1.4 }), // 淄川
-      xy(36.545, 117.865, { pop: 20000, jobs: 18000, r: 1.4 }), // 博山
+      xy(36.812, 118.055, { pop: 38000, jobs: 48000, r: 2.5 }), // 张店中心
+      xy(36.813, 118.005, { pop: 22000, jobs: 26000, r: 2.3 }), // 齐盛湖新区
+      xy(36.855, 118.065, { pop: 22000, jobs: 28000, r: 2.4 }), // 高新区
+      xy(36.803, 117.850, { pop: 26000, jobs: 24000, r: 2.4 }), // 周村
+      xy(36.960, 118.095, { pop: 20000, jobs: 18000, r: 2.2 }), // 桓台
+      xy(36.825, 118.306, { pop: 26000, jobs: 32000, r: 2.5 }), // 临淄
+      xy(36.659, 117.969, { pop: 26000, jobs: 24000, r: 2.4 }), // 淄川
+      xy(36.545, 117.865, { pop: 22000, jobs: 20000, r: 2.3 }), // 博山
     ],
     rural: { pop: 450, jobs: 110 },
     roadYears: { '青银高速': 2000, '滨莱高速': 2006, '鲁泰大道': 2004, '北京路': 2008, '原山大道快速路': 2023, '昌国路快速路': 2023 },
