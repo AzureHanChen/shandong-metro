@@ -471,10 +471,8 @@
     CM.mapThumbAsync(id, theme).then(function (url) { if (url) { img.src = url; img.classList.remove('thumb-wait'); } });
     return img;
   };
-  // 主菜单只预绘默认地图和教程，其他缩略图打开选图页时生成。
+  // 主菜单只预绘默认地图，其他缩略图打开选图页时生成。
   CM.prewarmThumbs = function (theme) {
-    const ids = ['jn', 'qd']; let i = 0;
-    const next = function () { if (i < ids.length) CM.mapThumbAsync(ids[i++], theme).then(next); };
-    next();
+    return CM.mapThumbAsync('jn', theme);
   };
 })(window.CM);

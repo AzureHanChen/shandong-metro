@@ -1,5 +1,7 @@
 # 城市与地铁 · 山东七市专题版（Shandong Metro）
 
+**简体中文** · [繁體中文](README.zh-TW.md)
+
 > **声明**：本项目是基于 **[VinsonFung/city-and-metro](https://github.com/VinsonFung/city-and-metro)** 的**非官方、非商业修改版**，完整保留原作者版权声明、[非商业使用许可证 1.0](LICENSE.txt) 与 [第三方许可声明](THIRD_PARTY_NOTICES.txt)。严禁用于任何商业用途。
 
 - **在线游玩**：[https://metro.kirai.cn/](https://metro.kirai.cn/)（由 [阿里云 ESA](https://www.aliyun.com/product/esa) 驱动）
@@ -35,6 +37,8 @@ node scripts/build.mjs
 # 本地预览
 cd dist && python3 -m http.server 8080
 ```
+
+运行 `node scripts/test-map-opening.mjs` 可检查片区开放与设站限制。
 
 ### 重新从 OpenStreetMap 生成地理底图（可选）
 

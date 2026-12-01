@@ -53,7 +53,7 @@
   }
 
   // ---------- 卡片 ----------
-  const UNIT = { tiao: [' 条', ''], zuo: [' 座', ''], min: [' 分钟', ' min'], fen: [' 分', ''] };
+  const UNIT = { tiao: ' 条', zuo: ' 座', min: ' 分钟', fen: ' 分' };
   const COMPACT = { k: 1e3, K: 1e3, M: 1e6, B: 1e9, T: 1e12 };
   // 旧版总评已保存显示文本，只重新格式化能够识别的单位；原始记录保持不变。
   function readAmount(value, units) {
@@ -87,7 +87,7 @@
       return Number.isFinite(n) ? U.fmtPeople(n) : s[1];
     }
     const u = s[2] && UNIT[s[2]];
-    return String(s[1]) + (u ? u[CM.I18n && CM.I18n.get() === 'en' ? 1 : 0] : '');
+    return String(s[1]) + (u || '');
   }
   const statName = function (n) { return n.replace('总评', ''); };
   const spark = function (trend, color) {
@@ -179,7 +179,7 @@
         rec.stats.forEach(function (s, i) {
           const x = sx + (i % 2) * (sw + 24), yy = midY + Math.floor(i / 2) * 112;
           c.fillStyle = '#fff'; c.fillRect(x, yy, sw, 96);
-          c.fillStyle = '#5d6b80'; c.font = '400 22px ' + font; c.fillText(CM.I18n && CM.I18n.get() === 'en' ? T(s[0]) : T(statName(s[0])), x + 18, yy + 34);
+          c.fillStyle = '#5d6b80'; c.font = '400 22px ' + font; c.fillText(T(statName(s[0])), x + 18, yy + 34);
           c.fillStyle = '#1f2a3a'; c.font = '800 32px ' + font; c.fillText(statText(rec, s), x + 18, yy + 76);
         });
         // 评语与落款

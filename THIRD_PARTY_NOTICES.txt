@@ -30,13 +30,6 @@ The JavaScript implementation is licensed under MIT; dictionary data also
 includes Apache-2.0 licensed material. Full notices and license texts:
 js/vendor/opencc/LICENSE.txt and js/vendor/opencc/Apache-2.0.txt.
 
-pinyin-pro 3.29.5 / offline display-name romanization
---------------------------------------------------
-Source: https://github.com/zh-lx/pinyin-pro
-License: MIT. The unchanged UMD build is included at
-js/vendor/pinyin/pinyin-pro.js; full notice and license text:
-js/vendor/pinyin/LICENSE.txt.
-
 These third-party components keep their own licenses. The game's
 non-commercial license does not replace or restrict those licenses.
 

@@ -8,17 +8,12 @@ export async function runV30Checks({ E, until, close, tap, settle, send, audit }
     await close();
     check(await E(`CM.game.clock.y===${year} && !Object.keys(CM.game.net.lines).length && CM.game.city.totals().pop>100000`), 'Invalid starting state: ' + id);
     check(await E('CM.TERMINALS && CM.Fac.list(CM.game.city).some(f=>f.t==="air") && CM.DATA.histTasks.length>0'), 'Missing scenario facilities or tasks: ' + id);
-    await E('CM.Settings.set("language","en");true');
-    check(await E(`CM.I18n.text(CM.DATA.city)===${JSON.stringify(id === 'nj' ? 'Nanjing' : 'Miami')}`), 'Map name is not translated: ' + id);
     for (const modelId of id === 'nj' ? ['nj-a1', 'nj-a2', 'nj-b'] : ['mi-budd', 'mi-hitachi']) {
       const model = await E('CM.Fleet.model(' + JSON.stringify(modelId) + ')');
       check(model.maps.includes(id), 'Model belongs to the wrong city: ' + modelId);
-      for (const key of ['name', 'short', 'desc']) {
-        const original = JSON.stringify(model[key]);
-        check(await E('CM.I18n.text(' + original + ')!==' + original), 'Missing English model text: ' + modelId + ' ' + key);
-      }
     }
     await E('CM.Settings.set("language","zh-TW");true');
+    await until('document.documentElement.lang==="zh-TW"');
     check(await E('CM.I18n.text("信息详略")!== "信息详略"'), 'Traditional Chinese is not active');
     await E('CM.Settings.set("language","zh-CN");true');
   }
@@ -126,8 +121,8 @@ export async function runV30SyncChecks({ E, until, tap, send, audit }) {
   await tap('.nv-res .fk-mapbar button');
   await until('!CM.ui.voApp');
   check(await E('CM.R.hl?.kind==="trip"'), 'Directions were not shown on the city map');
-  await js(() => { CM.Settings.set('language','en'); CM.ui.openVoicesApp('nav'); return true; });
-  check(await E('document.querySelector(".vx-head").textContent.includes("Directions")'), 'Directions title is not in English');
+  await js(() => { CM.Settings.set('language','zh-CN'); CM.ui.openVoicesApp('nav'); return true; });
+  check(await E('document.querySelector(".vx-head").textContent.includes("导航")'), 'Missing directions title');
   await viewport(568, 320);
   await audit('landscape directions', '.nv-top button, .jm-z, .nv-search input');
   await js(() => { CM.ui.voApp.show('stories'); return true; });
@@ -155,11 +150,11 @@ export async function runV30SyncChecks({ E, until, tap, send, audit }) {
   await audit('narrow toast actions', '#feed .toast button');
   await tap('.toast-more');
   check(await E('document.querySelector(".td-notes")?.textContent.includes(CM.I18n.text("回归提示三"))'), 'Recent notices were not found in To-do');
-  await js(() => { const ui=CM.ui; ui.closePanel(true); ui.closeScreen(); CM.Settings.set('language','en'); return CM.game.startJump(1); });
+  await js(() => { const ui=CM.ui; ui.closePanel(true); ui.closeScreen(); CM.Settings.set('language','zh-CN'); return CM.game.startJump(1); });
   await until('!CM.game.jumping && !!CM.ui.lastReport');
   await js(() => { CM.ui.clearToasts(); CM.ui.showReport(CM.ui.lastReport); return true; });
   await until('!!document.querySelector(".jr-scroll .jr-kpi")');
-  check(await E('document.querySelector(".jr-fin2")?.textContent.includes(CM.I18n.text("一般资金")) && document.querySelector("#screen .jr").getBoundingClientRect().right<=innerWidth+1'), 'Report exceeds the screen or is missing English finance');
+  check(await E('document.querySelector(".jr-fin2")?.textContent.includes(CM.I18n.text("一般资金")) && document.querySelector("#screen .jr").getBoundingClientRect().right<=innerWidth+1'), 'Report exceeds the screen or is missing finance details');
   await audit('narrow advance report', '#screen .jr button');
   console.log('PASS touch route search and pinch, citizen reports, queued notices and advance report');
 }

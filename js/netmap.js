@@ -653,7 +653,7 @@
   }
   function stationText(name, measure) {
     if (CM.I18n) name=CM.I18n.text(String(name));
-    const chars = CM.I18n && CM.I18n.get()==='en' && !/[\u3400-\u9fff]/.test(name) ? (name.match(/[^\s-]+(?:-|\s+|$)/g)||[name]) : Array.from(String(name)), width = measure.measureText(name).width;
+    const chars = Array.from(String(name)), width = measure.measureText(name).width;
     if (width <= 112) return [String(name)];
     const count = Math.ceil(width / 112), target = width / count, rows = [];
     let row = '';

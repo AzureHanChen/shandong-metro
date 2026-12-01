@@ -15,7 +15,7 @@ export async function runNetworkDrawingChecks({E,send,until,close,tap,settle}) {
       await send('Input.dispatchMouseEvent',{type:'mouseReleased',...p,button:'left',buttons:0,clickCount:1,modifiers});
     }
   };
-  for(const [width,height,touch,language] of [[1100,800,false,'zh-CN'],[390,844,true,'zh-TW'],[568,320,true,'en']]){
+  for(const [width,height,touch,language] of [[1100,800,false,'zh-CN'],[390,844,true,'zh-TW'],[568,320,true,'zh-TW']]){
     await send('Emulation.setTouchEmulationEnabled',{enabled:touch});
     await send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:touch});
     await E('CM.Settings.set("language",'+JSON.stringify(language)+');true');

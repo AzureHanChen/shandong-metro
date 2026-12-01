@@ -227,7 +227,7 @@ export async function runV27Checks({evaluate:E,send,until,screenshot,delay,task,
  await tap('[data-batch=toggle]');
  await E('document.querySelector(".mc-chk input").click();document.querySelector(".mc-batch [data-sz=S]").click();if(!CM.game.draft)throw Error("Missing batch draft");if(JSON.stringify(CM.game.net)!==batchOriginal||CM.game.econ.funds!==batchFunds)throw Error("Batch changed official network or cash");CM.game.cancelDraft();true');
  await close();
- if(!process.env.CM_V27_EXPORT_ONLY) for(const lang of ['zh-CN','zh-TW','en'])for(const [width,height] of [[320,568],[568,320],[390,844]])for(const scale of [1,1.15]) {
+ if(!process.env.CM_V27_EXPORT_ONLY) for(const lang of ['zh-CN','zh-TW'])for(const [width,height] of [[320,568],[568,320],[390,844]])for(const scale of [1,1.15]) {
   await send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:true});
   await E(`CM.Settings.set('language',${JSON.stringify(lang)});CM.Settings.set('uiScale',${scale});CM.ui.openOpsApp('fare');true`);await settle();
   await audit('fare '+[lang,width,height,scale],'.mc-app button,.mc-app input');
@@ -239,11 +239,11 @@ export async function runV27Checks({evaluate:E,send,until,screenshot,delay,task,
   await E('CM.ui.openNetMap();true');await settle();
   await audit('network diagram','#netmap button');
   if(await E('!!document.querySelector("[data-style=sky],[data-style=ink]")'))throw Error('Standalone-only control in web');
-  if(lang==='en'&&width===390&&scale===1)await screenshot('v27-netmap-mobile');
+  if(lang==='zh-TW'&&width===390&&scale===1)await screenshot('v27-netmap-mobile');
   await close();
  }
- console.log('PASS three-language mobile fare, city traits and network diagram',report.states);
- await send('Emulation.setDeviceMetricsOverride',{width:1440,height:1000,deviceScaleFactor:1,mobile:false});await E('CM.Settings.set("uiScale",1);CM.Settings.set("language","en");CM.ui.openNetMap();true');await settle();
+ console.log('PASS Simplified and Traditional Chinese mobile fare, city traits and network diagram',report.states);
+ await send('Emulation.setDeviceMetricsOverride',{width:1440,height:1000,deviceScaleFactor:1,mobile:false});await E('CM.Settings.set("uiScale",1);CM.Settings.set("language","zh-TW");CM.ui.openNetMap();true');await settle();
  await tap('.nm-mode [data-mode=schematic]');
  await until('document.querySelector(".nm-mode [data-mode=schematic]").getAttribute("aria-pressed")==="true"&&!!document.querySelector(".nm-svg [data-segment]")');
  if(await E('document.querySelector(".nm-svg").outerHTML.includes("NaN")'))throw Error('Schematic contains invalid coordinates');
@@ -254,12 +254,12 @@ export async function runV27Checks({evaluate:E,send,until,screenshot,delay,task,
  await E('CM.NetMap.close();CM.game.clock.y=CM.CFG.growth.histEnd+1;true');
  await until('!!CM.game.cityReview&&!!document.querySelector(".rv-card")',30000);
  await settle();await screenshot('v27-city-review');
- for(const lang of ['zh-CN','zh-TW','en'])for(const [width,height] of [[320,568],[568,320]]) {
+ for(const lang of ['zh-CN','zh-TW'])for(const [width,height] of [[320,568],[568,320]]) {
   await send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:true});
   await E(`CM.Settings.set('language',${JSON.stringify(lang)});CM.Settings.set('uiScale',1.15);CM.Review.show(CM.game.cityReview);true`);await settle();
   await audit('review '+lang+'/'+width,'.rv-card button');
  }
- await send('Emulation.setDeviceMetricsOverride',{width:1440,height:1000,deviceScaleFactor:1,mobile:false});await E('CM.Settings.set("uiScale",1);CM.Settings.set("language","en");CM.Review.show(CM.game.cityReview);true');await settle();
+ await send('Emulation.setDeviceMetricsOverride',{width:1440,height:1000,deviceScaleFactor:1,mobile:false});await E('CM.Settings.set("uiScale",1);CM.Settings.set("language","zh-TW");CM.Review.show(CM.game.cityReview);true');await settle();
  await tap('.rv-card .rv-export-t');await checkDownload(2);await close();
  console.log('PASS browser PNG downloads for diagram and review');if(process.env.CM_V27_EXPORT_ONLY){await fs.writeFile(path.join(task,'report.json'),JSON.stringify(report));return;}
  }
@@ -267,7 +267,7 @@ export async function runV27Checks({evaluate:E,send,until,screenshot,delay,task,
  // London uses the historical currency and all 11 local models, without native APIs.
  await E('CM.newGame({map:"ld",mode:"challenge",seed:18600101});true');await until('!CM.isLoading()&&CM.game?.mapId==="ld"&&!CM.game.pending',180000);await close();
  await E('CM.game.setSpeed(0);CM.ui.openOpsApp("fare");true');await settle();
- if(!await E('CM.CFG.money.pence&&/d|s/.test(document.querySelector(".fare-v").textContent)'))throw Error('Missing pre-decimal London fare');
+ if(!await E('CM.CFG.money.pence&&/便士|先令/.test(document.querySelector(".fare-v").textContent)'))throw Error('Missing pre-decimal London fare');
  await audit('London fare','.mc-app button');await screenshot('v26-london-fare');report.cities.push('ld');if(await E('CM.geoReady("bj")'))throw Error('Inactive Beijing geography retained after switching');await close();
  }
  // Save a Hong Kong network, then load Shenzhen and check the same-mode read-only overlay.
@@ -282,7 +282,7 @@ export async function runV27Checks({evaluate:E,send,until,screenshot,delay,task,
   await E('window.cancelledFee=document.querySelector(".mc-gate-fee input");cancelledFee.dispatchEvent(new PointerEvent("pointerdown",{bubbles:true,pointerId:7}));window.dispatchEvent(new PointerEvent("pointercancel",{bubbles:true,pointerId:7}));true');await delay(80);
   await E('CM.ui.opsApp.refresh();if(cancelledFee.isConnected)throw Error("Cancelled gate slider left the page refresh locked");true');
   if(map==='sz'&&!process.env.CM_V27_GATES_ONLY){await until('!!CM.CityLink.overlay()',30000);await screenshot('v27-cross-border');}
-  for(const lang of ['zh-CN','zh-TW','en'])for(const [width,height] of [[320,568],[568,320]]) {
+  for(const lang of ['zh-CN','zh-TW'])for(const [width,height] of [[320,568],[568,320]]) {
     await send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:true});
     await E("CM.Settings.set('language',"+JSON.stringify(lang)+");CM.Settings.set('uiScale',1.15);CM.ui.opsApp.refresh();true");await settle();
     await audit('mobile gates '+lang+'/'+width,'.mc-app button,.mc-app input');

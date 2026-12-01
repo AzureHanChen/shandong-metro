@@ -14,82 +14,115 @@ for (const [, file] of html.matchAll(/<script src="([^"]+)"/g)) {
 }
 
 const { CM } = scope;
-function generate(map, year) {
+const startYear = 2000;
+function generate(map) {
+  assert.ok(CM.MAPS[map], 'Unknown test map ' + map);
   CM.useMap(map);
   const city = new CM.City();
-  city.generate(19800101, year);
+  city.generate(20000101, startYear);
   return city;
 }
-function stationCell(city, regionId) {
-  return city.region.findIndex((region, cell) => city.regions[region].id === regionId && city.landFrac[cell] >= 0.5 &&
-    checkSite(city, cell, 'underground').ok);
+function regionIndex(city, id) {
+  const k = city.regions.findIndex(region => region.id === id);
+  assert.ok(k >= 0, 'Missing region ' + id);
+  return k;
+}
+function stationCell(city, k, wasLocked) {
+  return city.region.findIndex((region, cell) => region === k && city.landFrac[cell] >= 0.5 &&
+    (!wasLocked || wasLocked[cell]) && checkSite(city, cell, 'underground').ok);
 }
 function checkSite(city, cell, type) {
   return CM.Metro.checkSite(city, cell % city.W + 0.5, Math.floor(cell / city.W) + 0.5, type);
 }
+function openScheduledRegions(city, year) {
+  for (const [k, region] of city.regions.entries()) {
+    if (region.open === year) city.openRegion(k, year, 1);
+  }
+}
 
-const singapore = generate('sg', 1980);
-const early = singapore.lockState();
+const jinan = generate('jn');
+const early = jinan.lockState();
+// Changqing University Town opens for development in 2005 and connects to the buildable area in 2021.
 const schedules = [
-  ['limchukang', 2030],
-  ['lock_e', 2035],
-  ['lock_n', 2040],
-  ['west_catch', 2040],
-  ['lock_w', 2045],
-  ['tekong', 2045],
+  ['changqing_uni', 2005, 2021],
+  ['tangye', 2010, 2010],
+  ['suncun', 2014, 2014],
+  ['qibuqu_core', 2019, 2019],
+  ['airport_city', 2026, 2026],
 ];
-for (const [id, year] of schedules) {
-  const k = singapore.regions.findIndex(region => region.id === id);
-  assert.ok(early.info[k].n > 0, id + ' must have locked land in 1980');
-  assert.equal(early.info[k].year, year, id + ' must advertise its actual opening year');
+for (const [id, opens, connects] of schedules) {
+  const k = regionIndex(jinan, id);
+  assert.equal(jinan.regions[k].open, opens, id + ' development schedule');
+  assert.ok(early.info[k].n > 0, id + ' must have locked land at the start');
+  assert.equal(early.info[k].year, connects, id + ' construction forecast');
+  assert.equal(stationCell(jinan, k), -1, id + ' must reject stations before connection');
+  jinan.unlockAll = true;
+  assert.ok(stationCell(jinan, k) >= 0, id + ' must allow construction with unlock-all');
+  jinan.unlockAll = false;
 }
-assert.equal(stationCell(singapore, 'tekong'), -1);
-singapore.unlockAll = true;
-assert.ok(stationCell(singapore, 'tekong') >= 0, 'Unlock-all includes future land even on a separate island');
-assert.equal(stationCell(singapore, 'outer'), -1, 'Johor remains closed in unlock-all');
-singapore.unlockAll = false;
 
-let previous = 1980;
-for (const year of [2030, 2035, 2040, 2045]) {
-  singapore.applyReclaim(year);
-  const before = singapore.lockState();
-  singapore.dirty.clear();
-  for (const [k, region] of singapore.regions.entries()) {
-    if (region.open != null && region.open > previous && region.open <= year) singapore.openRegion(k, year, 1);
+const lastYear = 2026;
+for (let year = startYear + 1; year <= lastYear; year++) {
+  jinan.applyReclaim(year);
+  const before = jinan.lockState().mask;
+  jinan.dirty.clear();
+  openScheduledRegions(jinan, year);
+  for (const [id, opens, connects] of schedules) {
+    const k = regionIndex(jinan, id);
+    if (year === opens) assert.deepEqual(Array.from(jinan.regionOpenDate[k]), [opens, 1]);
+    if (opens <= year && year < connects) assert.equal(stationCell(jinan, k), -1, id + ' must wait for a connection');
+    if (year !== connects) continue;
+    const cell = stationCell(jinan, k, before);
+    assert.ok(cell >= 0, id + ' must accept construction after connection');
+    assert.ok(jinan.dirty.has(cell), id + ' must invalidate the painted lock overlay');
   }
-  for (const [id, date] of schedules.filter(([, date]) => date === year)) {
-    const cell = stationCell(singapore, id);
-    assert.ok(cell >= 0, id + ' must accept construction after opening');
-    assert.equal(before.mask[cell], 1, id + ' was closed before opening');
-    assert.ok(singapore.dirty.has(cell), id + ' must invalidate the painted lock overlay');
-    const k = singapore.region[cell];
-    assert.deepEqual(Array.from(singapore.regionOpenDate[k]), [date, 1]);
-  }
-  previous = year;
 }
-assert.equal(stationCell(singapore, 'outer'), -1);
-const airport = stationCell(singapore, 'changi_air');
-assert.ok(airport >= 0, 'Changi can be served by an underground station');
-assert.equal(checkSite(singapore, airport, 'surface').ok, false);
-assert.equal(checkSite(singapore, airport, 'elevated').ok, false);
 
-// Older released saves already store region openings. The buildability mask is recalculated on load.
-const saved = JSON.parse(JSON.stringify(singapore.serialize()));
-const reopened = generate('sg', 1980);
+// The buildability mask is recalculated from the saved region openings.
+const saved = JSON.parse(JSON.stringify(jinan.serialize()));
+const reopened = generate('jn');
 reopened.lockState();
-reopened.restore(saved, 2045);
-assert.deepEqual(Array.from(reopened.lockState().mask), Array.from(singapore.lockState().mask));
-assert.deepEqual(Array.from(reopened.regionOpen), Array.from(singapore.regionOpen));
-console.log('PASS Singapore opening forecasts, phased construction, unlock-all, Changi and save restoration');
+reopened.restore(saved, lastYear);
+assert.deepEqual(reopened.lockState().mask, jinan.lockState().mask);
+assert.deepEqual(reopened.regionOpen, jinan.regionOpen);
+assert.deepEqual(Array.from(reopened.regionOpenDate, date => date && Array.from(date)), saved.regionOpenDate);
+console.log('PASS Jinan opening forecasts, phased construction, unlock-all and save restoration');
 
-for (const [map, id] of [['gz', 'newair'], ['sh', 'pvgair'], ['ny', 'lga_air'], ['sy', 'sy_air']]) {
-  const city = generate(map, 2045);
-  const cell = stationCell(city, id);
-  assert.ok(cell >= 0, id + ' must accept an underground station after connecting to the city');
+const airportTransfers = [
+  { map: 'qd', old: 'qd_liuting', next: 'qd_jiaodong', hub: 'jiaodong_air', scenic: 'laoshan_mt', year: 2021, month: 8, redevelopment: 2022, connected: 2022 },
+  { map: 'yt', old: 'yt_laishan_air', next: 'yt_penglai_air', hub: 'penglai_air', scenic: 'tashan', year: 2015, month: 5, redevelopment: 2016, connected: 2022 },
+];
+for (const { map, old, next, hub, scenic, year, month, redevelopment, connected } of airportTransfers) {
+  const city = generate(map);
+  const oldAirport = CM.Fac.byId(old), newAirport = CM.Fac.byId(next);
+  assert.ok(oldAirport && newAirport, map + ' must register both airports');
+  const beforeTransfer = year + (month - 2) / 12, transfer = year + (month - 1) / 12;
+  assert.equal(CM.Fac.active(oldAirport, beforeTransfer, city), true);
+  assert.equal(CM.Fac.active(newAirport, beforeTransfer, city), false);
+  assert.equal(CM.Fac.active(oldAirport, transfer, city), false);
+  assert.equal(CM.Fac.active(newAirport, transfer, city), true);
+
+  const oldRegion = regionIndex(city, 'airport'), hubRegion = regionIndex(city, hub);
+  assert.equal(city.regions[oldRegion].open, redevelopment);
+  assert.equal(stationCell(city, oldRegion), -1, old + ' must reject stations while operating');
+  assert.equal(stationCell(city, hubRegion), -1, next + ' must wait for a connection');
+  city.unlockAll = true;
+  assert.equal(stationCell(city, regionIndex(city, scenic)), -1, scenic + ' remains protected in unlock-all');
+  city.unlockAll = false;
+
+  for (let y = startYear + 1; y <= connected; y++) {
+    if (y === year + 1) city.closeAirport();
+    city.applyReclaim(y);
+    openScheduledRegions(city, y);
+  }
+  assert.deepEqual(Array.from(city.regionOpenDate[oldRegion]), [redevelopment, 1]);
+  assert.ok(stationCell(city, oldRegion) >= 0, old + ' must allow stations after redevelopment');
+  const cell = stationCell(city, hubRegion);
+  assert.ok(cell >= 0, next + ' must accept an underground station after connecting to the city');
   assert.equal(checkSite(city, cell, 'surface').ok, false);
   assert.equal(checkSite(city, cell, 'elevated').ok, false);
+  console.log('PASS ' + map + ' airport transfer, redevelopment and underground-only hub construction');
 }
-console.log('PASS underground hub construction in Guangzhou, Shanghai, New York and Sydney');
 
 const edge = Object.create(CM.City.prototype);
 Object.assign(edge, {

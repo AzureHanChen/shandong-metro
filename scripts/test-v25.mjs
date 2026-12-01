@@ -127,5 +127,5 @@ console.log('PASS standard track decoration generation and terrain cache');
  try{C.Fac.byId=id=>({id,T:{hub:true},open:id==='future'?g.year()+2:1900,close:id==='closed'?g.year()-1:null});T.monthly(g);}finally{C.Fac.byId=oldById;g.tasks=originalTasks;}
  assert.equal(T.done.length,1);assert.equal(T.done[0].id,'closed-facility');assert.equal(T.done[0].progress.parts[1].na,true);assert.equal(T.active.length,1);assert.equal(T.active[0].id,'future-facility');assert.equal(T.failed.length,0);assert.equal(g.econ.funds,money+100);assert.equal(JSON.stringify(g.econ.mods.slice(0,-1)),mods);assert.equal(g.econ.mods.at(-1).delta,4);
 }
-for(const m of F.MODELS){assert.ok(C.I18N_EN[m.name]);assert.ok(C.I18N_EN[m.desc]);assert.equal(F.nameOf(m),m.name);}
-console.log('PASS retired facility subgoals are waived; future facilities wait; canonical train translations');
+for(const m of F.MODELS){assert.ok(m.name);assert.ok(m.desc);assert.equal(F.nameOf(m),m.name);}
+console.log('PASS retired facility subgoals are waived; future facilities wait; canonical train names and descriptions');

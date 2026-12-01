@@ -212,7 +212,6 @@ window.CM = window.CM || {};
 
   // ---------- 格式化 ----------
   U.fileDate = function (y, m) {
-    if (CM.I18n && CM.I18n.get() === 'en') return String(y) + (m == null ? '' : '-' + U.pad2(m));
     return y + '年' + (m == null ? '' : m + '月');
   };
   U.pad2 = function (n) { return (n < 10 ? '0' : '') + n; };
@@ -226,10 +225,6 @@ window.CM = window.CM || {};
     const mo = money || (CM.CFG && CM.CFG.money) || { wan: '万元', yi: '亿元' };
     // 货币时期（巴黎）：内部金额始终为同一记账单位，显示时按当期货币折算（div = 每 1 显示单位折合的内部单位）
     wan = wan / (mo.div || 1);
-    if (CM.I18n && CM.I18n.get()==='en') {
-      const amount=wan*10000,abs=Math.abs(amount),scale=abs>=1e9?1e9:abs>=1e6?1e6:abs>=1e3?1e3:1,suffix=scale===1e9?'B':scale===1e6?'M':scale===1e3?'k':'';
-      return new Intl.NumberFormat('en',{maximumFractionDigits:digits===undefined?2:digits}).format(amount/scale)+suffix+' '+(mo.code||CM.I18n.text(mo.unit||''));
-    }
     const neg = wan < 0; const a = Math.abs(wan);
     let s;
     if (a >= 10000) s = (a / 10000).toFixed(digits === undefined ? (a >= 1e6 ? 0 : 2) : digits) + ' ' + mo.yi;
@@ -271,7 +266,6 @@ window.CM = window.CM || {};
   U.cur = function (v) { const mo = CM.CFG && CM.CFG.money; return v / ((mo && mo.div) || 1); };
   U.fmtPeople = function (n) {
     if (!isFinite(n)) return '—';
-    if (CM.I18n && CM.I18n.get()==='en') return new Intl.NumberFormat('en',{notation:'compact',maximumFractionDigits:1}).format(n);
     const a = Math.abs(n);
     if (a >= 1e4) return (n / 1e4).toFixed(a >= 1e6 ? 0 : 1) + ' 万';
     return Math.round(n).toLocaleString('zh-CN');

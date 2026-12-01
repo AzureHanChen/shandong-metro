@@ -1,7 +1,7 @@
 // Real browser replay lifecycle and hit tests, called only in the launcher's isolated profile.
 export async function runReplayChecks({E,send,until,screenshot,delay,settle,tap,audit,close,report}){
  await E('CM.game.clock.m=6;window.replayNet=JSON.stringify(CM.game.net);window.replayFunds=CM.game.econ.funds;window.replayTrace=[];for(const k of ["start","stop"]){const fn=CM.NetReplay[k];CM.NetReplay[k]=function(...args){replayTrace.push([k,new Error().stack]);return fn.apply(this,args)}};true');
- for(const lang of ['zh-CN','zh-TW','en'])for(const[width,height]of[[320,568],[568,320],[390,844]])for(const scale of[1,1.15]){
+ for(const lang of ['zh-CN','zh-TW'])for(const[width,height]of[[320,568],[568,320],[390,844]])for(const scale of[1,1.15]){
   await close();await send('Page.bringToFront');await send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:true});
   await E(`CM.Settings.set('language',${JSON.stringify(lang)});CM.Settings.set('uiScale',${scale});CM.ui.openNetMap();true`);await settle();
   await audit('replay header '+[lang,width,height,scale],'#netmap button');
@@ -19,12 +19,12 @@ export async function runReplayChecks({E,send,until,screenshot,delay,settle,tap,
   await E('document.querySelector(".nr-range").focus();true');await send('Input.dispatchKeyEvent',{type:'keyDown',key:'ArrowRight',code:'ArrowRight',windowsVirtualKeyCode:39});await send('Input.dispatchKeyEvent',{type:'keyUp',key:'ArrowRight',code:'ArrowRight',windowsVirtualKeyCode:39});
   if(await E('CM.NetReplay.info().p')<=.5)throw Error('Range keyboard handling failed');
   await E('var r=document.querySelector(".nr-range");r.value=1000;r.dispatchEvent(new Event("input",{bubbles:true}));r.dispatchEvent(new Event("change",{bubbles:true}));true');await settle();
-  if(lang==='en'&&width===390&&scale===1)await screenshot('replay-mobile-en');
+  if(lang==='zh-TW'&&width===390&&scale===1)await screenshot('replay-mobile-zh-tw');
   await tap('.nr-bar .btn');await until('!CM.NetReplay.active()&&!document.querySelector(".nr-canvas,.nr-bar,.nr-wait")');
   if(!await E('!document.querySelector(".nm-export").disabled&&!document.querySelector(".nm-replay").disabled&&!document.querySelector(".nm-svg").classList.contains("replaying")'))throw Error('Replay did not restore diagram');
   console.log('PASS replay phone',lang,width,height,scale);
  }
- console.log('PASS replay controls, pause/seek, localized labels and exit: three languages, three phone sizes, two scales');
+ console.log('PASS replay controls, pause/seek, localized labels and exit: both Chinese variants, three phone sizes, two scales');
  await close();await send('Emulation.setDeviceMetricsOverride',{width:1440,height:1000,deviceScaleFactor:1,mobile:false});await E('CM.Settings.set("uiScale",1);CM.Settings.set("language","zh-CN");CM.ui.openNetMap();true');await settle();
  // Closing synchronously, while the preparation timer is pending, must cancel the job.
  await E('document.querySelector(".nm-replay").click();CM.NetMap.close();true');await delay(150);

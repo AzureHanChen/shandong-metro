@@ -216,15 +216,14 @@ for(const id of ['wh','bj','tk']){
  if(id==='tk'){const f=list.find(f=>f.id==='tk_narita');assert.ok(f?.ext);assert.equal(C.Fac.active(f,1978+3/12,city),false);assert.equal(C.Fac.active(f,1978+4/12,city),true);const p=C.Fac.portal(f);assert.ok(p.x>=0&&p.x<city.W&&p.y>=0&&p.y<city.H);}
 }
 console.log('PASS road-aware district facilities, airport exclusions, Beijing terminal and Narita opening month');
-await load('js/locales/en.js');await load('js/i18n.js');C.I18n.apply('en');
-assert.equal(C.I18n.text('中'),'Medium');
-assert.equal(C.I18n.text('出售列车 · DK 系列 4 节'),'Sell Trains · DK series 4 cars');
-assert.equal(C.I18n.text('已购买 DK 系列 4 节 × 7 列，停入车辆段'),'Bought DK series 4 cars × 7, kept in the depot');
-assert.equal(C.I18n.text('已购买 DK 系列 4 节 × 7 列，配属1 号线'),'Bought DK series 4 cars × 7, assigned to Line 1');
-assert.equal(C.I18n.text('随线配属列车 · 1 号线：2 列（DK 系列 4 节）'),'Trains for Line 1: 2 (DK series 4 cars)');
-assert.equal(C.I18n.text('共 13 步 · 约 12 分钟'),'13 steps · about 12 min');
-assert.equal(C.I18n.text('H 显示界面 · Esc 暂停并打开菜单'),'H shows the interface · Esc pauses and opens the menu');
-assert.equal(C.I18n.text('恢复居民出行'),"Restoring residents' travel");
-assert.equal(C.I18n.missing().length,0);
-console.log('PASS complete English size, sale title, follow controls, load progress and tutorial duration');
+await load('js/vendor/opencc/cn2t.js');
+await load('js/i18n.js');
+C.I18n.apply('zh-TW');
+assert.equal(C.I18n.text('设置'), '設定');
+assert.equal(C.I18n.text('出售列车 · DK 系列 4 节'), '出售列車 · DK 系列 4 節');
+assert.equal(C.I18n.text('已购买 DK 系列 4 节 × 7 列，停入车辆段'), '已購買 DK 系列 4 節 × 7 列，停入車輛段');
+C.I18n.apply('en');
+assert.equal(C.I18n.get(), 'zh-CN');
+assert.equal(C.I18n.text('出售列车 · DK 系列 4 节'), '出售列车 · DK 系列 4 节');
+console.log('PASS Traditional Chinese and fallback from legacy English');
 console.log('PASS web v2.5.1 patch regressions');

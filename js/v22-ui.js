@@ -151,8 +151,7 @@
       const c = g.clock, ym = c.y * 12 + c.m;
       if (ym !== J.ym) {
         const first = J.ym < 0; J.ym = ym;
-        const en = CM.I18n && CM.I18n.get() === 'en';
-        yv.textContent = en ? String(c.y) : c.y + ' 年'; mv.textContent = en ? ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][c.m - 1] : c.m + ' 月';
+        yv.textContent = c.y + ' 年'; mv.textContent = c.m + ' 月';
         if (!first) { mv.classList.remove('flip'); void mv.offsetWidth; mv.classList.add('flip'); }
         pop.textContent = U.fmtPeople(g.city.totals().pop); share.textContent = U.fmtPct((g.model.daily && g.model.daily.metroShare) || 0);
         if (g.events.length > J.evN) {

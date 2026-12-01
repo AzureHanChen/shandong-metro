@@ -803,7 +803,7 @@
           group('车站规模', h('div', { class: 'seg-ctl sm' }, sizes.map(function (sz) { return h('button', { 'data-sz': sz, 'data-tip': mc.sizeName[sz] + '车站：' + U.fmtInt(mc.stationCap[sz]) + ' 人次/时 · 最长 ' + mc.carsBySize[sz] + ' 节', onclick: function () { applySize(sz); } }, mc.sizeName[sz]); }))),
           group('商业开发', h('div', { class: 'seg-ctl sm' }, levels.map(function (l) { const q = self.batchTodQuote(ids, l); return h('button', { class: st.ask === l ? 'on' : '', 'data-tod': String(l), disabled: q.items.length ? null : true, 'data-tip': q.items.length ? '可开发 ' + q.items.length + ' 座，约 ' + U.fmtMoney(q.cost) : '所选车站都已达到这一等级或还没有接入运营线路', onclick: function () { st.ask = st.ask === l ? 0 : l; st.syncBatch(); } }, T.LEVELS[l].name); }))),
           group('车站装修', decorSel('style', '建筑风格'), decorSel('art', '公共艺术'), decorSel('sign', '标识风格'),
-            h('div', { class: 'dec-colors mc-batch-sw', 'aria-label': '主题色' }, [swatch(null, CM.I18n && CM.I18n.get() === 'en' ? 'L' : '线')].concat(CM.UI.DECOR_COLORS.map(function (c) { return swatch(c); }))),
+            h('div', { class: 'dec-colors mc-batch-sw', 'aria-label': '主题色' }, [swatch(null, '线')].concat(CM.UI.DECOR_COLORS.map(function (c) { return swatch(c); }))),
             h('button', { class: 'btn sm', 'data-batch': 'renov', 'data-tip': '外观改为随年代，并按当前年代翻新', onclick: function () { applyDecor({ style: 'auto' }, true); } }, '翻新为当代外观'),
             h('button', { class: 'btn sm ghost', 'data-batch': 'reset', onclick: function () { applyDecor({ style: 'auto', color: null, art: 'none', sign: 'std' }); } }, '恢复默认')));
       };

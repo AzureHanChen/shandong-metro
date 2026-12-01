@@ -42,7 +42,7 @@
   if (!['auto','standard','high'].includes(cur.gfx)) cur.gfx='auto';
   cur.immersive = cur.immersive === true;
   if (!['km', 'deg'].includes(cur.gridUnit)) cur.gridUnit = 'km';
-  if (!['zh-CN', 'zh-TW', 'en'].includes(cur.language)) cur.language = 'zh-CN';
+  if (cur.language !== 'zh-TW') cur.language = DEF.language;
   const recent = function (v) { return Array.isArray(v) ? v.filter(function (c) { return typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c); }).map(function (c) { return c.toLowerCase(); }).filter(function (c, i, a) { return a.indexOf(c) === i; }).slice(0, 8) : []; };
   cur.recentColors = recent(cur.recentColors);
   if (!cur.keys || typeof cur.keys !== 'object' || Array.isArray(cur.keys)) cur.keys = {};
@@ -61,7 +61,7 @@
     scale: function () { const value = Number(cur.uiScale), base = Number.isFinite(value) && value > 0 ? value : 1; return mqCompact && mqCompact.matches ? Math.max(0.85, base * 0.9) : base; },
     all: function () { return Object.assign({}, cur); },
     set: function (k, v) {
-      if (k === 'language' && !['zh-CN', 'zh-TW', 'en'].includes(v)) v = 'zh-CN';
+      if (k === 'language' && v !== 'zh-TW') v = DEF.language;
       if (k === 'colorBlind' || k === 'immersive') v = v === true;
       if (k === 'recentColors') v = recent(v);
       if (k === 'detail') v = v === 'simple' ? 'simple' : 'pro';

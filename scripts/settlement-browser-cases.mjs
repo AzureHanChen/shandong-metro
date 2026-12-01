@@ -71,9 +71,9 @@ async function runSettlementRecoveryChecks({ E, until, close, tap }) {
   const rolledBack = await js(async () => {
     const g = CM.game, fixture = window.settlementFixture;
     const dialog = document.querySelector('#screen').textContent;
-    CM.Settings.set('language', 'en'); CM.ui.showSettlementError();
-    const en = document.querySelector('#screen').textContent;
-    CM.Settings.set('language', 'zh-TW'); CM.ui.showSettlementError();
+    CM.Settings.set('language', 'zh-TW');
+    await CM.I18n.apply('zh-TW');
+    CM.ui.showSettlementError();
     const tw = document.querySelector('#screen').textContent;
     CM.Settings.set('language', 'zh-CN'); CM.ui.showSettlementError();
     const [direct, manual, auto] = await Promise.all([CM.Save.save(g, 'manual'), CM.ui.manualSave(), CM.ui.doAutosave(true)]);
@@ -83,7 +83,7 @@ async function runSettlementRecoveryChecks({ E, until, close, tap }) {
         g.city.pop[0] === fixture.population && g.draft === fixture.draft,
       writesBlocked: fixture.writesBlocked, saves: [direct.ok, manual.ok, auto.ok],
       persisted: saved?.clock.d === g.clock.d && saved.econ.funds === g.econ.funds && saved.econ.cur.days === g.econ.cur.days,
-      localized: dialog.includes('当前进度已保留') && en.includes('Your progress is intact') &&
+      localized: dialog.includes('当前进度已保留') &&
         (tw.includes('目前進度已保留') || tw.includes('當前進度已保留')) };
   });
   expect(rolledBack.ym === faultStart.ym && rolledBack.day === rolledBack.monthEnd && rolledBack.ledger === faultStart.ledger &&
@@ -100,7 +100,7 @@ async function runSettlementRecoveryChecks({ E, until, close, tap }) {
   expect(retried.ym === faultStart.ym + 3 && retried.day === faultStart.day && retried.ledger === faultStart.ledger + 3 &&
     !retried.error && retried.completed === 2, 'Retry must finish at the original destination: ' + JSON.stringify(retried));
   await close();
-  console.log('PASS daily and monthly retry, UI fault isolation, three-language recovery, IndexedDB saves and original jump target');
+  console.log('PASS daily and monthly retry, UI fault isolation, Simplified and Traditional Chinese recovery, IndexedDB saves and original jump target');
   return { recovered, rolledBack, retried };
 }
 

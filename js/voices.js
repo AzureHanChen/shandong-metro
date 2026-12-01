@@ -311,12 +311,9 @@
     const self = this, st = { f: this._voF || 'all', q: '', topic: '', view: view || 'feed' }, I18 = function (el) { if (CM.I18n) CM.I18n.localize(el); return el; };
     const liked = this._voLiked || (this._voLiked = new Set()), shared = this._voShared || (this._voShared = new Set());
     const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    // 英文界面：头像上的字取翻译后名字的首字母（单个汉字没法翻译）；分句之间补空格
-    const isEnglish = function () { return CM.I18n && CM.I18n.get() === 'en'; };
     const topicText = function (tag) { return CM.I18n ? CM.I18n.text(tag) : tag; };
     const AV = function (who) {
-      const glyph = isEnglish() ? (CM.I18n.text(who.nick).match(/[A-Za-z]/)?.[0] || '·').toUpperCase() : topicText(who.ch);
-      return h('span', { 'data-no-i18n': '' }, glyph);
+      return h('span', { 'data-no-i18n': '' }, topicText(who.ch));
     };
     let closing = false, list = [];
     const back = h('div', { class: 'vx-back', onclick: function () { close(); } });
@@ -410,10 +407,8 @@
     const toggle = function (set, p, el, base) { if (set.has(p.id)) set.delete(p.id); else set.add(p.id); const on = set.has(p.id); sfx(on ? (set === liked ? 'like' : 'repost') : 'tap'); el.classList.toggle('on', on); el.querySelector('.vx-n').textContent = num(base + (on ? 1 : 0)); if (on) el.classList.add('pop'); setTimeout(function () { el.classList.remove('pop'); }, 400); };
     // 运营方置顶：本月满意度、最认可与最需改进的方面，以及由满意度推算的投票结果
     const official = function () {
-      const sp = isEnglish() ? ' ' : '';
       const sat = g.econ.sat, hist = g.history, prev = hist.length > 1 ? hist[hist.length - 2].sat : null, sf = g.econ.satFactors, fs = sf ? sf.factors : [];
       const pos = fs.filter(function (f) { return f.v > 0.3; }).sort(function (a, b) { return b.v - a.v; })[0], neg = fs.filter(function (f) { return f.v < -0.3; }).sort(function (a, b) { return a.v - b.v; })[0];
-      // 分句各成一段文字（英文界面按整句翻译）
       const parts = ['你对本月的地铁服务满意吗？', '本月乘客满意度 ' + Math.round(sat) + ' 分' + (prev != null && Math.abs(sat - prev) >= 0.5 ? '，比上月' + (sat > prev ? '上升 ' : '下降 ') + U.fmtNum(Math.abs(sat - prev), 1) + ' 分' : '') + '。'];
       if (pos) parts.push('大家最认可：' + clean(pos.label) + '。');
       if (neg) parts.push('最需要改进：' + clean(neg.label) + '。');
@@ -428,7 +423,7 @@
         h('span', { class: 'vx-ava', style: { background: 'var(--accent)' } }, ic('metro', 20)),
         h('div', { class: 'vx-body' },
           h('div', { class: 'vx-who' }, h('b', null, CM.DATA.city + '地铁'), h('span', { class: 'vx-vb', html: XI.verified }), h('span', { class: 'vx-hd' }, '@metro_official · ' + g.clock.m + '月' + Math.max(1, g.clock.d - 1) + '日')),
-          h('p', { class: 'vx-text' }, parts.map(function (s, i) { return i ? [sp, s] : s; })), poll));
+          h('p', { class: 'vx-text' }, parts), poll));
     };
     const postEl = function (p, isNew) {
       const like = act('like' + (liked.has(p.id) ? ' on' : ''), XI.like, num(p.likes + (liked.has(p.id) ? 1 : 0)), '点赞', function () { toggle(liked, p, like, p.likes); });
@@ -581,9 +576,8 @@
     const WALK = SVG('<circle cx="13.5" cy="4.6" r="1.7"/><path d="M10.6 21l1.7-6-2.2-2.4.9-4.4 3.3 2.5 2.6.4"/><path d="M12.3 15l2.7 2.3.9 3.7"/><path d="M11 8.6l-3.2 1.7-.9 3.3"/>');
     const modeIcon = function (mode, s) { return mode === 'walk' ? h('span', { class: 'fk-walk', html: WALK }) : ic(mode === 'metro' ? 'metro' : mode === 'bus' ? 'bus' : 'car', s || 16); };
     const fmtM = function (v) { return J.fmtMin(v); };
-    // 标记上的字：中文用「家 / 工 / 学 / 医 / 去 / 起 / 终」，英文界面用字母（单字没法翻译）
-    const PIN = { home: ['家', 'H'], work: ['工', 'W'], school: ['学', 'S'], hosp: ['医', '+'], go: ['去', 'G'], a: ['起', 'A'], b: ['终', 'B'] };
-    const pinCh = function (k) { return PIN[k][isEnglish() ? 1 : 0]; };
+    const PIN = { home: '家', work: '工', school: '学', hosp: '医', go: '去', a: '起', b: '终' };
+    const pinCh = function (k) { return PIN[k]; };
     const pinHome = function (c) { return { x: c.home.x, y: c.home.y, ch: pinCh('home'), color: '#2f9e44', label: c.home.name }; };
     const pinDest = function (c, to) { const d = to || c.dest; return { x: d.x, y: d.y, ch: pinCh(d.type === 'school' || d.type === 'primary' || d.type === 'uni' ? 'school' : (d.type === 'hosp' ? 'hosp' : (c.kind === 'retiree' ? 'go' : 'work'))), color: '#1e6fd9', label: d.name }; };
     const AVF = function (c) { return h('span', { class: 'fk-face-w', 'data-no-i18n': '', html: FK.avatar(c) }); };   // 代码生成的插画头像（folks.js）
@@ -745,7 +739,7 @@
       if (best && bd < 6) return best + '附近';
       const rg = g.city.regionAt ? g.city.regionAt(x, y) : null; return rg ? rg.name.replace(/（.*）/, '') : '地图上的一点';
     };
-    // 导航搜索（v3.4 玩家反馈）：车站、设施与地名，按名称（英文界面也认译名）查找；选中后设为当前要选的起点或终点
+    // 导航搜索（v3.4 玩家反馈）：车站、设施与地名，按名称查找；选中后设为当前要选的起点或终点
     const navIndex = function (N) {
       const key = [g.netVersion, g.city.terrainVer, g.ym(), CM.I18n && CM.I18n.get()].join(':');
       if (N.idx && N.idx.key === key) return N.idx.list;

@@ -924,9 +924,7 @@
     const L = E.list(), k = L.indexOf(er.era), e = er.era, to = E.endOf(k);
     for (const old of this.histHost.querySelectorAll('.phase-banner')) old.remove();
     // 展望：背景中「估算 / 模拟」的第一句；上一阶段的结果：人口、岗位、新开发用地与地铁
-    const en = CM.I18n && CM.I18n.get() === 'en';
-    const outlook = en ? (CM.I18n.text(String(e.summary || '')).split(/Estimated: |Simulated: |Fictional: /)[1] || '').split(/\.\s/)[0].replace(/\.$/, '')
-      : (String(e.summary || '').split(/估算：|模拟：|虚构：/)[1] || '').split('。')[0];
+    const outlook = (String(e.summary || '').split(/估算：|模拟：|虚构：/)[1] || '').split('。')[0];
     let prev = null;
     if (er.prev && er.prev.start && er.prev.end) {
       const a = er.prev.start, b = er.prev.end, pe = E.byId(er.prev.id), pc = function (x, y) { return x > 0 ? U.fmtSigned(Math.round((y / x - 1) * 100), 0) + '%' : '—'; };
@@ -2754,7 +2752,7 @@
     const pages = {
       display: function () {
         return [group('显示')].concat(extra('display'), [
-          row('label', '界面语言', seg('language', [['zh-CN', '简体中文'], ['zh-TW', '繁体中文'], ['en', 'English']]), '切换后立即生效，下次启动保留此选择'),
+          row('label', '界面语言', seg('language', [['zh-CN', '简体中文'], ['zh-TW', '繁体中文']]), '切换后立即生效，下次启动保留此选择'),
           row('sun', '主题', seg('theme', [['light', '浅色', 'sun'], ['dark', '深色', 'moon'], ['auto', '跟随系统']], function () { self.renderThemeBtns(); })),
           row('expand', '界面大小', seg('uiScale', [[0.9, '小'], [1, '标准'], [1.15, '大']])),
           row('eyeOff', '沉浸模式', toggle('immersive'), '城市中隐藏全部界面，只看画面' + (CM.Keys.hint('ui.hideUI') ? '（' + CM.Keys.hint('ui.hideUI') + ' 切换）' : '')),

@@ -63,21 +63,8 @@
     city.planFac = P ? P.items.filter(function (it) { return it.fac; }).map(function (it) { return it.fac; }) : null;
     city.planFacVer = (city.planFacVer || 0) + 1;
     applyLU(city);
-    registerNames(city);
   };
 
-  // 英文界面：项目名称整体登记到本地图的英文名表（地名取已有英文名，没有时按拼音），不再逐字拆开翻译
-  const EN = { newtown: 'New Town', sci: 'Science City', ind: 'Industrial Park', uni: 'University Campus', hosp: 'Medical Centre' }, EN_FAC = { newtown: 'New Town Centre' };
-  function registerNames(city) {
-    const M0 = CM.I18N_EN_MAP, P = city.simPlan; if (!M0 || !P || !CM.mapId) return;
-    const M = M0[CM.mapId] || (M0[CM.mapId] = {});
-    for (const it of P.items) {
-      if (it.k !== 'proj' || !it.place || !EN[it.kind]) continue;
-      const pe = M[it.place] || (CM.I18N_EN && CM.I18N_EN[it.place]) || (CM.I18n && CM.I18n.name ? CM.I18n.name(it.place) : it.place);
-      if (!M[it.name]) M[it.name] = pe + ' ' + EN[it.kind];
-      if (it.fac && !M[it.fac.n]) M[it.fac.n] = pe + ' ' + (EN_FAC[it.kind] || EN[it.kind]);
-    }
-  }
   // 范围内的格（陆地）
   const disk = function (city, x, y, R) {
     const out = [], W = city.W;

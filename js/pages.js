@@ -336,14 +336,14 @@
     const peek = function (patch) { artBox.innerHTML = self.stationArt(s, lines, patch); };
     const seg = function (key, opts) {
       const box = h('div', { class: 'seg-ctl sm dec-seg' });
-      for (const o of opts) box.appendChild(h('button', { class: dc[key] === o[0] ? 'on' : '', 'data-silent': '1', onpointerenter: function () { peek({ [key]: o[0] }); }, onpointerleave: function () { peek(); }, onclick: function () { set({ [key]: o[0] }); } }, o[1], key === 'style' && o[0] === rec ? h('i', { class: 'dec-rec' }, CM.I18n && CM.I18n.get() === 'en' ? '★' : '荐') : null));
+      for (const o of opts) box.appendChild(h('button', { class: dc[key] === o[0] ? 'on' : '', 'data-silent': '1', onpointerenter: function () { peek({ [key]: o[0] }); }, onpointerleave: function () { peek(); }, onclick: function () { set({ [key]: o[0] }); } }, o[1], key === 'style' && o[0] === rec ? h('i', { class: 'dec-rec' }, '荐') : null));
       return box;
     };
     const b = h('div', { class: 'dec' });
     b.appendChild(h('div', { class: 'st-arts one' }, h('figure', null, artBox)));
     b.appendChild(h('div', { class: 'note' }, '只改变车站外观，不收费、不影响客流。' + (rec ? '本站所在片区建议「' + UI.decorName('style', rec) + '」。' : '')));
     b.appendChild(h('div', { class: 'field' }, h('label', null, '建筑风格'), seg('style', UI.DECOR.style)));
-    const sw = h('div', { class: 'dec-colors' }, h('button', { class: 'dec-sw line' + (!dc.color ? ' on' : ''), 'data-tip': '线路色', onclick: function () { set({ color: null }); } }, CM.I18n && CM.I18n.get() === 'en' ? 'L' : '线'));
+    const sw = h('div', { class: 'dec-colors' }, h('button', { class: 'dec-sw line' + (!dc.color ? ' on' : ''), 'data-tip': '线路色', onclick: function () { set({ color: null }); } }, '线'));
     for (const c of UI.DECOR_COLORS) sw.appendChild(h('button', { class: 'dec-sw' + (dc.color === c ? ' on' : ''), style: { background: c }, 'aria-label': c, onclick: function () { set({ color: c }); } }));
     Array.prototype.forEach.call(sw.children, function (el, i) { const c = i ? UI.DECOR_COLORS[i - 1] : null; el.addEventListener('pointerenter', function () { peek({ color: c }); }); el.addEventListener('pointerleave', function () { peek(); }); });
     b.appendChild(h('div', { class: 'field' }, h('label', null, '主题色'), sw));
@@ -1394,16 +1394,14 @@
       h('div', { class: 'era-bar' }, h('i', { style: { width: Math.round(frac * 100) + '%' } })),
       v.trans ? h('div', { class: 'tiny', style: { opacity: 0.9, marginTop: '6px' } }, v.trans.next ? '正在逐步过渡到「' + v.trans.era.name + '」。' : '上一阶段「' + v.trans.era.name + '」的影响正在逐步减弱。') : null);
     el.appendChild(hero);
-    // 背景按「史实 / 估算 / 模拟 / 虚构」分行；英文先整段翻译再按 Historical / Estimated 等标签分行
-    const en = CM.I18n && CM.I18n.get() === 'en';
-    const src = en ? CM.I18n.text(String(e.summary || '')) : String(e.summary || '');
-    const parts = src.split(en ? /(?=(?:Historical|Estimated|Simulated|Fictional): )/ : /(?=(?:史实|估算|模拟|虚构)：)/);
-    const TAGCLS = { '史实': 'hist', '模拟': 'sim', 'Historical': 'hist', 'Simulated': 'sim' };
+    // 背景按「史实 / 估算 / 模拟 / 虚构」分行
+    const parts = String(e.summary || '').split(/(?=(?:史实|估算|模拟|虚构)：)/);
+    const TAGCLS = { '史实': 'hist', '模拟': 'sim' };
     const bg = h('div', { class: 'era-bg' });
     for (const p of parts) {
-      const m = (en ? /^(Historical|Estimated|Simulated|Fictional): / : /^(史实|估算|模拟|虚构)：/).exec(p); if (!m && !p.trim()) continue;
+      const m = /^(史实|估算|模拟|虚构)：/.exec(p); if (!m && !p.trim()) continue;
       const body = m ? p.slice(m[0].length) : p;
-      bg.appendChild(h('div', { class: 'era-bgrow' }, m ? h('span', { class: 'tag ' + (TAGCLS[m[1]] || 'info') }, m[1]) : null, h('span', null, en ? body.charAt(0).toUpperCase() + body.slice(1) : body)));
+      bg.appendChild(h('div', { class: 'era-bgrow' }, m ? h('span', { class: 'tag ' + (TAGCLS[m[1]] || 'info') }, m[1]) : null, h('span', null, body)));
     }
     el.appendChild(bg);
     // 本阶段以来的城市变化
@@ -1992,9 +1990,9 @@
   };
   // 英镑十进制之前（伦敦，1971 年前）：1 英镑 = 240 便士 = 20 先令，票价精确到半便士
   const fmtPence = function (v) {
-    const d = Math.round(v * 480) / 2, en = CM.I18n && CM.I18n.get() === 'en', P = en ? 'd' : ' 便士', S = en ? 's' : ' 先令';
-    if (d < 12) return d + P;
-    const s = Math.floor(d / 12), r = d - s * 12; return s + S + (r ? ' ' + r + P : '');
+    const d = Math.round(v * 480) / 2;
+    if (d < 12) return d + ' 便士';
+    const s = Math.floor(d / 12), r = d - s * 12; return s + ' 先令' + (r ? ' ' + r + ' 便士' : '');
   };
   UI.fmtFare = function (v) { if (CFG.money.pence) return fmtPence(v) + '/次'; v = +U.cur(v).toFixed(4); return CFG.money.sym + (v % 1 ? (v * 10 % 1 ? (v * 100 % 1 ? v.toFixed(3) : v.toFixed(2)) : v.toFixed(1)) : String(v)) + '/次'; };
   // 票价文字：统一票价「¥2/次」；按里程「¥2 起 · 按里程」（简短）或完整规则
