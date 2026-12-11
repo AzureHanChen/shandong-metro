@@ -387,7 +387,8 @@
   // Hold the displayed raster level until the replacement viewport is ready. Buildings at
   // different levels use different chunk grids, so switching immediately would hide them.
   Renderer.prototype.rasterLevel = function (eff, bounds, queue, buildings) {
-    const need = eff * 0.85;
+    // 适当放宽升档阈值（0.72），避免中等缩放（zoom 30–42）就过早跳到 64 档导致瓦片数暴增 4 倍
+    const need = eff * 0.72;
     let target = 0;
     if (eff > 5) { target = 64; for (const level of LEVELS) if (level >= need) { target = level; break; } }
     const previous = this.requestedLevel;
@@ -3368,20 +3369,22 @@
     if (this.overview) {
       ctx.drawImage(this.overview, 0, 0, CFG.W, CFG.H);
     }
-    if (lvl) {
-      const C = CHUNK_PX / lvl;
+    // 地面瓦片自带逐块低分辨率回退（3383行），始终优先使用目标层级 target，让视野中心（如泉城广场）画完一块立刻清晰一块，无需死等全屏 50+ 块全部完成
+    const gLvl = this.requestedLevel || lvl;
+    if (gLvl) {
+      const C = CHUNK_PX / gLvl;
       const ci0 = Math.max(0, Math.floor(wx0 / C)), ci1 = Math.min(Math.ceil(CFG.W / C) - 1, Math.floor(wx1 / C));
       const cj0 = Math.max(0, Math.floor(wy0 / C)), cj1 = Math.min(Math.ceil(CFG.H / C) - 1, Math.floor(wy1 / C));
       for (let cj = cj0; cj <= cj1; cj++) for (let ci = ci0; ci <= ci1; ci++) {
         if (!this.groundVisible(ci * C, cj * C, C)) continue;
-        const key = lvl + ':' + ci + ':' + cj;
+        const key = gLvl + ':' + ci + ':' + cj;
         let e = this.ground.get(key);
         if (!e || e.stale) {
-          queue.push({ kind: 'g', key: key, lvl: lvl, ci: ci, cj: cj, d: Math.abs((ci + 0.5) * C - cam.cx) + Math.abs((cj + 0.5) * C - cam.cy) });
+          queue.push({ kind: 'g', key: key, lvl: gLvl, ci: ci, cj: cj, d: Math.abs((ci + 0.5) * C - cam.cx) + Math.abs((cj + 0.5) * C - cam.cy) });
           if (!e) {
             // 退而使用较低分辨率的块
             for (const L2 of LEVELS.slice().reverse()) {
-              if (L2 >= lvl) continue;
+              if (L2 >= gLvl) continue;
               const C2 = CHUNK_PX / L2, k2 = L2 + ':' + Math.floor(ci * C / C2) + ':' + Math.floor(cj * C / C2);
               const e2 = this.ground.get(k2);
               if (e2) { e = e2; break; }
@@ -3393,13 +3396,13 @@
         const C2 = CHUNK_PX / e.lvl;
         if (e.x0 === undefined) { const k = e.key.split(':'); e.x0 = +k[1] * C2; e.y0 = +k[2] * C2; }
         const x0 = e.x0, y0 = e.y0;
-        if (e.lvl !== lvl) {
+        if (e.lvl !== gLvl) {
           // A coarse fallback covers several requested tiles. Clip it so a later fallback
           // cannot paint over a neighbouring tile that already has sharper imagery.
-          ctx.save(); ctx.beginPath(); ctx.rect(ci * C - 1 / lvl, cj * C - 1 / lvl, C + 2 / lvl, C + 2 / lvl); ctx.clip();
+          ctx.save(); ctx.beginPath(); ctx.rect(ci * C - 1 / gLvl, cj * C - 1 / gLvl, C + 2 / gLvl, C + 2 / gLvl); ctx.clip();
         }
         ctx.drawImage(e.cv, 0, 0, CHUNK_PX + 2, CHUNK_PX + 2, x0 - 1 / e.lvl, y0 - 1 / e.lvl, C2 + 2 / e.lvl, C2 + 2 / e.lvl);
-        if (e.lvl !== lvl) ctx.restore();
+        if (e.lvl !== gLvl) ctx.restore();
       }
     }
     ctx.globalAlpha = 1;
