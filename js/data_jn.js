@@ -113,6 +113,7 @@
     regions: [
       // 禁建生态与机场枢纽
       { id: 'qianfoshan', name: '千佛山风景区', scenic: true, open: null, geo: { park: '千佛山景区' }, relief: 140, note: '千佛山山体，不能开发' },
+      { id: 'huashan_peak', name: '华山（华不注山）', scenic: true, open: null, poly: [llW(36.7312, 117.0610), llW(36.7315, 117.0662), llW(36.7262, 117.0672), llW(36.7255, 117.0612)], relief: 150, note: '华不注山孤峰山体，不能开发' },
       { id: 'nanshan', name: '南部山区', scenic: true, open: null, district: ['南部山区'], streets: ['西营街道', '柳埠街道', '仲宫街道'], relief: 170, note: '泉水补给生态保护区，不能开发' },
       { id: 'airport', name: '遥墙国际机场', poly: yaoqiang, open: null, hub: true, lockNote: '民用机场照常运营，用地不开发', note: '2027 年二期扩建为双跑道枢纽，可地下设站' },
       // 第一圈层（2000 开局建成区：老城核心 + 老卫星城核心）
@@ -184,7 +185,7 @@
       xy(36.662745, 117.027734, { id: 'jn_jfg', name: '解放阁', w: 100, d: 90, year: 1965, kind: 'tower', h: 35 }),
       xy(36.661141, 117.015368, { id: 'jn_qcgc', name: '泉城广场·泉标', w: 380, d: 200, year: 1999, kind: 'memorial', style: 'quanbiao', h: 38 }),
       xy(36.638379, 117.031106, { id: 'jn_qfs', name: '千佛山', w: 320, d: 240, year: 586, kind: 'temple', h: 38 }),
-      xy(36.728323, 117.063768, { id: 'jn_huashan', name: '华山（华不注山）', w: 380, d: 340, year: 1000, kind: 'pagoda', style: 'huashan', h: 160 }),
+      xy(36.725444, 117.063876, { id: 'jn_huayang', name: '华山·华阳宫', w: 180, d: 140, year: 1000, kind: 'temple', h: 24 }),
       xy(36.685766, 117.060001, { id: 'jn_hjl_church', name: '洪家楼耶稣圣心主教座堂', w: 130, d: 110, year: 1905, kind: 'church', style: 'hongjialou', h: 58 }),
       xy(36.671300, 116.990600, { id: 'jn_station', name: '济南站', w: 300, d: 160, year: 1904, kind: 'rail', h: 28 }),
       xy(36.669700, 116.890600, { id: 'jn_west', name: '济南西站', w: 460, d: 340, year: 2011, kind: 'rail', h: 48 }),

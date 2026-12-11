@@ -1378,8 +1378,8 @@
     switch (lm.style) {
       case 'quanbiao':
         rect(-hw, -hd, hw, hd, plaza, false);
-        poly(ngon(0, 0, 52, 24), N ? '#1f4a66' : '#8ec6e6');
-        poly(ngon(0, 0, 18, 16), '#0ea5e9', false);
+        poly(ngon(0, 0, 38, 24), N ? '#1f4a66' : '#a8d4eb');
+        poly(ngon(0, 0, 14, 16), N ? '#3b4a5e' : '#e6e2d8', false);
         return;
       case 'longao':
         rect(-hw, -hd, hw, hd, lawn, false);
@@ -1418,10 +1418,6 @@
         rect(-26, -hd * 0.72, 26, hd * 0.65, N ? '#4b5260' : '#9ca3af');
         rect(-28, hd * 0.35, -10, hd * 0.65, N ? '#5a6270' : '#7b8494');
         rect(10, hd * 0.35, 28, hd * 0.65, N ? '#5a6270' : '#7b8494');
-        return;
-      case 'huashan':
-        poly(ngon(0, 0, Math.min(hw, hd) * 0.92, 18), N ? '#264430' : '#8db87c');
-        poly(ngon(0, 0, Math.min(hw, hd) * 0.52, 14), N ? '#34583c' : '#a6c78f', false);
         return;
     }
     switch (lm.kind) {
@@ -2042,30 +2038,29 @@
     // 济南专属真实 3D 建筑建模（泉标、龙奥大厦、东荷西柳、齐鲁软件园大圆环、山东博物馆、山大知新楼、洪家楼教堂、超然楼、华山、山东IFC、绿地中心）
     switch (lm.style) {
       case 'quanbiao': {
-        // 泉城广场·泉标：下沉喷泉圆池 + 标志性蓝绿扭转三股“泉”字雕塑 + 中央明珠
-        const baseC = N ? [56, 68, 86] : [232, 228, 218];
-        const poolC = N ? [28, 84, 120] : [116, 194, 232];
-        const cyan = N ? [28, 178, 224] : [18, 152, 198];
-        const cyanHi = N ? [74, 214, 248] : [56, 186, 228];
-        box(-hw * 0.9, -hd * 0.85, hw * 0.9, hd * 0.85, 0, 1.5, baseC, baseC);
-        frustumRings(ctx, pj, NG(0, 0, 48, 24), NG(0, 0, 46, 24), 1.5 * E, 4 * E, poolC, lm.x, lm.y, false);
-        frustumRings(ctx, pj, NG(0, 0, 20, 16), NG(0, 0, 15, 16), 4 * E, 8 * E, white, lm.x, lm.y, false);
-        const H = lm.h || 55;
-        // 三股向上扭转的“泉”字主钢架
-        for (let k = 0; k < 3; k++) {
-          const a0 = (k * 2 * Math.PI) / 3;
+        // 泉城广场·泉标（38.11m）：矩形石材广场 + 浅蓝荷花喷泉圆池 + 汉白玉圆台 + 篆书“泉”字天蓝金属双翼拱弧钢构
+        const baseC = N ? [56, 68, 86] : [234, 230, 222];
+        const poolC = N ? [28, 78, 112] : [148, 206, 236];
+        const steel = N ? '#4cc3f0' : '#2a9fd6';
+        const steelHi = N ? '#9be0fa' : '#6cc2e8';
+        box(-hw * 0.9, -hd * 0.82, hw * 0.9, hd * 0.82, 0, 1.2, baseC, baseC);
+        frustumRings(ctx, pj, NG(0, 0, 36, 24), NG(0, 0, 34, 24), 1.2 * E, 2.8 * E, poolC, lm.x, lm.y, false);
+        frustumRings(ctx, pj, NG(0, 0, 14, 16), NG(0, 0, 11, 16), 2.8 * E, 5.5 * E, white, lm.x, lm.y, false);
+        const H = lm.h || 38, lw = Math.max(1.4, s * 0.085);
+        // 左右对称舒展的篆书“泉”字弧形翼钢带 + 中央弧柱（纤细通透，非实心圆点）
+        for (const side of [-1, 1]) {
           for (let q = 0; q < 6; q++) {
             const t0 = q / 6, t1 = (q + 1) / 6;
-            const r0 = 13 * (1 - 0.55 * t0) + 3 * Math.sin(t0 * Math.PI);
-            const r1 = 13 * (1 - 0.55 * t1) + 3 * Math.sin(t1 * Math.PI);
-            const ang0 = a0 + t0 * 1.15, ang1 = a0 + t1 * 1.15;
-            line(Math.cos(ang0) * r0, Math.sin(ang0) * r0, 8 + t0 * (H - 10), Math.cos(ang1) * r1, Math.sin(ang1) * r1, 8 + t1 * (H - 10), k === 0 ? U.rgb(cyanHi) : U.rgb(cyan), Math.max(2.2, s * 0.16));
+            const u0 = side * (9 * (1 - t0) + 5 * Math.sin(t0 * Math.PI));
+            const u1 = side * (9 * (1 - t1) + 5 * Math.sin(t1 * Math.PI));
+            const h0 = 5.5 + t0 * (H - 5.5), h1 = 5.5 + t1 * (H - 5.5);
+            line(u0, 0, h0, u1, 0, h1, side > 0 ? steelHi : steel, lw);
           }
         }
-        // 中央圆球明珠与顶冠
-        dot(0, 0, 8 + (H - 10) * 0.52, Math.max(3.2, s * 0.22), N ? '#7ee8ff' : '#38bdf8');
-        dot(0, 0, 8 + (H - 10) * 0.52, Math.max(1.8, s * 0.12), '#ffffff');
-        if (N) glowDot(0, 0, H, 3.5, 'rgba(56, 189, 248, 0.85)');
+        line(0, 0, 5.5, 0, 0, H, steelHi, lw * 0.9);
+        // 仅在近距离缩放时画出中央精致小银珠
+        if (s >= 22) dot(0, 0, 5.5 + (H - 5.5) * 0.54, Math.max(1.4, s * 0.065), '#e8f4fc');
+        if (N) glowLine(0, 0, 8, 0, 0, H, 'rgba(76, 195, 240, 0.65)', lw);
         return;
       }
       case 'longao': {
@@ -2215,20 +2210,6 @@
         }
         hip(-20, -14, 20, 14, h0, H + 4, eaveC);
         if (N) glowDot(0, 0, H * 0.6, 4.5, 'rgba(255, 204, 92, 0.78)');
-        return;
-      }
-      case 'huashan': {
-        // 华山（华不注山）：平地拔起的尖锥孤峰 + 山麓红墙灰瓦华阳宫
-        const H = lm.h || 140;
-        const m1 = N ? [36, 62, 46] : [118, 158, 102];
-        const m2 = N ? [48, 76, 56] : [142, 178, 122];
-        const rock = N ? [72, 84, 78] : [158, 168, 148];
-        const R = Math.min(hw, hd) * 0.92;
-        frustumRings(ctx, pj, NG(0, 0, R, 14), NG(0, 0, R * 0.56, 14), 0, H * 0.45 * E, m1, lm.x, lm.y, false);
-        frustumRings(ctx, pj, NG(0, 0, R * 0.56, 14), NG(0, 0, R * 0.24, 12), H * 0.45 * E, H * 0.82 * E, m2, lm.x, lm.y, false);
-        pyramidN(ctx, pj, NG(0, 0, R * 0.24, 12), lm.x, lm.y, H * 0.82 * E, H * E, rock);
-        // 山麓华阳宫
-        box(-26, R * 0.52, 26, R * 0.78, 0, 14, N ? [120, 62, 54] : [178, 86, 68], N ? [72, 76, 84] : [118, 122, 128]);
         return;
       }
       case 'sd_ifc': {
