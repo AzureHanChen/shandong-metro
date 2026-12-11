@@ -19,13 +19,16 @@ const OUT_LIGHT = path.join(ROOT, 'img', 'menu-bg-light.webp');
 const OUT_DARK = path.join(ROOT, 'img', 'menu-bg-dark.webp');
 const OUT_DATA = path.join(ROOT, 'js', 'menubg-data.js');
 
-// Load exact OpenStreetMap Jinan Metro 1/2/3/4/6/7 trajectories & real stations
+const DATA_ONLY = process.argv.includes('--data-only');
+
+// Load exact OpenStreetMap Jinan Metro 1/2/3/4/6/7/9 + planned 5/10 trajectories & stations
 const JINAN_LINES = JSON.parse(fs.readFileSync(path.join(ROOT, 'scripts', 'jinan-metro-osm.json'), 'utf-8'));
 
 // Representative landmark stations to show labels on the menu preview
 const FEATURED_LABELS = new Set([
-  '济南西站', '济南站', '济南站北', '济泺路', '历山路', '洪家楼', '洪楼广场',
-  '八涧堡', '龙奥大厦', '八一立交桥', '转山西路', '软件园', '黄河南岸', '王府庄', '腊山', '大明湖', '奥体中心',
+  '济南西站', '济南站', '济南东站', '济泺路', '历山路', '洪家楼', '洪楼广场',
+  '八涧堡', '龙奥大厦', '八一立交桥', '转山西路', '软件园', '黄河南岸', '王府庄', '腊山',
+  '大明湖', '奥体中心', '山东大学', '中央商务区', '华山', '华山北', '泉城广场', '大观园',
 ]);
 
 function smoothCatmull(pts, subdiv = 4) {
@@ -108,11 +111,11 @@ async function main() {
   await page.goto(url, { waitUntil: 'networkidle' });
   await page.waitForFunction(() => window.CM && CM.newGame && CM.R && CM.MAPS && CM.MAPS.jn);
 
-  await page.evaluate(() => {
+  await page.evaluate((dataOnly) => {
     try { localStorage.setItem('cm1.theme', 'light'); } catch (e) {}
     document.documentElement.dataset.theme = 'light';
-    CM.newGame({ map: 'jn', mode: 'free', name: 'menubg', startYear: 2025, unlockAll: true });
-  });
+    CM.newGame({ map: 'jn', mode: 'free', name: 'menubg', startYear: dataOnly ? 2000 : 2025, unlockAll: true });
+  }, DATA_ONLY);
   await page.waitForFunction(() => CM.game && CM.game.city && CM.R && CM.R.game === CM.game && !CM.game.loading, null, { timeout: 180000 });
 
   const camInfo = await page.evaluate(() => {
@@ -162,14 +165,17 @@ async function main() {
     console.log('  Max iters reached');
   }
 
-  console.log('Rendering LIGHT theme...');
-  await pumpUntilSettled();
-  const pngLight = await page.screenshot({ type: 'png' });
-  pngToWebp(pngLight, OUT_LIGHT);
-  console.log('Saved', OUT_LIGHT, Math.round(fs.statSync(OUT_LIGHT).size / 1024), 'KB');
+  if (!DATA_ONLY) {
+    console.log('Rendering LIGHT theme...');
+    await pumpUntilSettled();
+    const pngLight = await page.screenshot({ type: 'png' });
+    pngToWebp(pngLight, OUT_LIGHT);
+    console.log('Saved', OUT_LIGHT, Math.round(fs.statSync(OUT_LIGHT).size / 1024), 'KB');
+  }
 
   const preparedLines = JINAN_LINES.map((ln) => ({
     c: ln.c,
+    plan: !!ln.plan,
     pts: ln.pts,
     stops: ln.stops || [],
   }));
@@ -222,7 +228,9 @@ async function main() {
       } else {
         st.sort((a, b) => a - b);
       }
-      return { p, w, c: ln.c, st };
+      const outLine = { p, w, c: ln.c, st };
+      if (ln.plan) outLine.plan = 1;
+      return outLine;
     });
 
     // Directly use decoded CM.Geo.roads (1/64 cell precision) instead of mis-scaled /100 decoder!
@@ -264,25 +272,27 @@ async function main() {
   const jsOut =
     "'use strict';\n" +
     "// 主菜单背景动画层的轨迹（济南地铁专题版）：由济南 3D 城景同一机位导出。\n" +
-    "// lines 为济南地铁 1/2/3/4/6/7 号线真实走廊与车站，roads 为济南主干道与快速路。\n" +
+    "// lines 为济南地铁 1/2/3/4/6（全线）/7/9 号线真实走廊及规划 5/10 号线虚线走廊，roads 为济南主干道与快速路。\n" +
     "window.CM = window.CM || {};\n" +
     "CM.MENU_BG_DATA = " + JSON.stringify(projData) + ";\n";
   fs.writeFileSync(OUT_DATA, jsOut, 'utf-8');
-  console.log('Saved', OUT_DATA, Math.round(fs.statSync(OUT_DATA).size / 1024), 'KB');
+  console.log('Saved', OUT_DATA, Math.round(fs.statSync(OUT_DATA).size / 1024), 'KB', 'labels:', projData.labels.map(l => l.n).join(', '));
 
-  console.log('Switching to DARK theme...');
-  await page.evaluate(() => {
-    document.documentElement.dataset.theme = 'dark';
-    CM.R.setTheme('dark');
-    CM.R.bFade = 1;
-    CM.R.cam.t = 1;
-    CM.R.cam.view = 1;
-    CM.R.computeTransform();
-  });
-  await pumpUntilSettled();
-  const pngDark = await page.screenshot({ type: 'png' });
-  pngToWebp(pngDark, OUT_DARK);
-  console.log('Saved', OUT_DARK, Math.round(fs.statSync(OUT_DARK).size / 1024), 'KB');
+  if (!DATA_ONLY) {
+    console.log('Switching to DARK theme...');
+    await page.evaluate(() => {
+      document.documentElement.dataset.theme = 'dark';
+      CM.R.setTheme('dark');
+      CM.R.bFade = 1;
+      CM.R.cam.t = 1;
+      CM.R.cam.view = 1;
+      CM.R.computeTransform();
+    });
+    await pumpUntilSettled();
+    const pngDark = await page.screenshot({ type: 'png' });
+    pngToWebp(pngDark, OUT_DARK);
+    console.log('Saved', OUT_DARK, Math.round(fs.statSync(OUT_DARK).size / 1024), 'KB');
+  }
 
   await browser.close();
   server.close();
