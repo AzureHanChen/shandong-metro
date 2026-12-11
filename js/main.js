@@ -312,7 +312,7 @@
     if (CM.CityLink) CM.CityLink.clear();
     if (CM.Follow) CM.Follow.stop(true);
     if (CM.Tutorial) CM.Tutorial.detach();
-    if (CM.resetDefaultMap) CM.resetDefaultMap();   // 返回主菜单：切回默认元数据，无需强载 geo_jn.js
+    CM.useMap('jn');   // 开始界面背景是广州
     CM.releaseGeos();
     ui.closeSearch();
     if (CM.NetMap) CM.NetMap.close();

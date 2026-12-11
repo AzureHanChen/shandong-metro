@@ -116,11 +116,10 @@
     if (this.list && this.geo === CM.GEO) return true;
     this.stop();
     try {
-      const cores = navigator.hardwareConcurrency || 2, lowMem = (navigator.deviceMemory && navigator.deviceMemory <= 4) || matchMedia('(pointer:coarse)').matches;
-      const n = lowMem ? 1 : Math.min(4, Math.max(2, Math.floor(cores / 2))), id = CM.mapId, mp = CM.curMap ? CM.curMap() : null;
+      const cores = navigator.hardwareConcurrency || 2, n = (navigator.deviceMemory <= 4 || matchMedia('(pointer:coarse)').matches) ? 1 : cores >= 8 ? 2 : 1, id = CM.mapId, mp = CM.curMap ? CM.curMap() : null;
       const data = { landmarks: D.landmarks, runways: D.runways, airport: D.airport, reclaim: (D.reclaim || []).map(function (r) { return { id: r.id, year: r.year, name: r.name }; }), hsrYear: D.hsrYear, railYears: D.railYears, walls: D.walls };
       const regionalRailYears = D.railByRegion ? CM.Geo.rail.map(function (r) { return r.year || 0; }) : null;
-      const geoFile = mp && mp.geo && mp.geo.file ? CM.geoAssetPath(mp.geo).split('/').pop() : null;
+      const geoFile = id === 'jn' ? 'geo_jn.js' : mp && mp.geo.file ? CM.geoAssetPath(mp.geo).split('/').pop() : null;
       const msg = { type: 'map', regionalRailYears: regionalRailYears, data: data, cfg: { W: CFG.W, H: CFG.H, START: CFG.START }, region: mp ? mp.region : null, geoId: id, geoFile: geoFile, geo: geoFile ? null : CM.GEO };
       this.list = [];
       for (let i = 0; i < n; i++) {
@@ -210,8 +209,7 @@
   };
   TilePool.prototype.requestOverview = function () {
     if (this.ovBusy) return;
-    // 总览图交给末尾工作线程，避免阻塞 0 号线程渲染当前视口高清瓦片
-    const sl = this.list[this.list.length - 1];
+    const sl = this.list[0];
     try {
       this.sync();
       sl.w.postMessage({ type: 'overview', ep: this.ep, version: this.R.game.city.version });
@@ -247,9 +245,9 @@
     const memory = Number(navigator.deviceMemory);
     const touch = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
     const base = CFG.perf.cacheMaxPx;
-    if (memory > 0 && memory <= 2) return Math.min(base, 12e6);
-    if (touch || (memory > 0 && memory <= 4)) return Math.min(base, 24e6);
-    return memory >= 8 ? Math.min(base * 1.5, 144e6) : base;
+    if (memory > 0 && memory <= 2) return Math.min(base, 8e6);
+    if (touch || (memory > 0 && memory <= 4)) return Math.min(base, 12e6);
+    return memory >= 8 ? Math.min(base * 2, 48e6) : base;
   };
   Renderer.prototype.adaptDetail = function (dt) {
     const d = this.detail, elapsed = Math.min(0.1, dt || 1 / 60);
@@ -387,8 +385,7 @@
   // Hold the displayed raster level until the replacement viewport is ready. Buildings at
   // different levels use different chunk grids, so switching immediately would hide them.
   Renderer.prototype.rasterLevel = function (eff, bounds, queue, buildings) {
-    // 适当放宽升档阈值（0.72），避免中等缩放（zoom 30–42）就过早跳到 64 档导致瓦片数暴增 4 倍
-    const need = eff * 0.72;
+    const need = eff * 0.85;
     let target = 0;
     if (eff > 5) { target = 64; for (const level of LEVELS) if (level >= need) { target = level; break; } }
     const previous = this.requestedLevel;
@@ -401,9 +398,8 @@
     if (this.displayedLevel == null || !target) this.displayedLevel = target;
     this.stats.targetLevel = target;
     this.stats.lodPreparing = false;
-    if (target === this.displayedLevel) { this._lodWaitSince = 0; this.stats.rasterLevel = target; return target; }
-    if (this._lodTarget !== target) { this._lodTarget = target; this._lodWaitSince = performance.now(); }
-    let groundReady = true, isoTotal = 0, isoMissing = 0;
+    if (target === this.displayedLevel) { this.stats.rasterLevel = target; return target; }
+    let ready = true;
     const C = CHUNK_PX / target;
     const ci0 = Math.max(0, Math.floor(bounds.x0 / C)), ci1 = Math.min(Math.ceil(CFG.W / C) - 1, Math.floor(bounds.x1 / C));
     const cj0 = Math.max(0, Math.floor(bounds.y0 / C)), cj1 = Math.min(Math.ceil(CFG.H / C) - 1, Math.floor(bounds.y1 / C));
@@ -412,7 +408,7 @@
       const key = target + ':' + ci + ':' + cj, e = this.ground.get(key);
       if (e) e.used = this.frame; // Protect completed staging tiles until the atomic handover.
       if (!e || e.stale) {
-        groundReady = false;
+        ready = false;
         queue.push({ kind: 'g', key: key, lvl: target, ci: ci, cj: cj, d: Math.abs((ci + 0.5) * C - this.cam.cx) + Math.abs((cj + 0.5) * C - this.cam.cy) - 1 });
       }
     }
@@ -424,20 +420,15 @@
       for (let cj = y0; cj <= y1; cj++) for (let ci = x0; ci <= x1; ci++) {
         const key = 'i' + target + ':' + ci + ':' + cj, e = this.iso.get(key);
         if (!this.isoVisible(e, target, ci, cj, size)) continue;
-        isoTotal++;
         if (e) { e.used = this.frame; staged.push(e); }
         if (!e || e.stale) {
-          isoMissing++;
+          ready = false;
           queue.push({ kind: 'i', key: key, lvl: target, ci: ci, cj: cj, C: size, d: Math.abs((ci + 0.5) * size - this.cam.cx) + Math.abs((cj + 0.5) * size - this.cam.cy) - 1.5 });
         }
       }
     }
-    const waitMs = performance.now() - (this._lodWaitSince || performance.now());
-    // 地面高清瓦片就绪后，只要大部分可见建筑已就绪或等待超过 1.2s 就立即切换层级，绝不再被边缘零散建筑卡死在模糊缩略图
-    const ready = groundReady && (!buildings || isoMissing <= Math.max(4, Math.floor(isoTotal * 0.15)) || waitMs >= 1200);
     if (ready) {
       this.displayedLevel = target;
-      this._lodWaitSince = 0;
       for (const e of staged) e.born = this.time - 1;
     } else this.stats.lodPreparing = true;
     this.stats.rasterLevel = this.displayedLevel;
@@ -626,11 +617,6 @@
       }
     }
     ctx.restore();
-  };
-
-  Renderer.prototype.prewarmTiles = function () {
-    if (typeof document !== 'undefined' && !this.tiles) this.tiles = new TilePool(this);
-    if (this.tiles) this.tiles.ready();
   };
 
   Renderer.prototype.setGame = function (g) {
@@ -3369,22 +3355,20 @@
     if (this.overview) {
       ctx.drawImage(this.overview, 0, 0, CFG.W, CFG.H);
     }
-    // 地面瓦片自带逐块低分辨率回退（3383行），始终优先使用目标层级 target，让视野中心（如泉城广场）画完一块立刻清晰一块，无需死等全屏 50+ 块全部完成
-    const gLvl = this.requestedLevel || lvl;
-    if (gLvl) {
-      const C = CHUNK_PX / gLvl;
+    if (lvl) {
+      const C = CHUNK_PX / lvl;
       const ci0 = Math.max(0, Math.floor(wx0 / C)), ci1 = Math.min(Math.ceil(CFG.W / C) - 1, Math.floor(wx1 / C));
       const cj0 = Math.max(0, Math.floor(wy0 / C)), cj1 = Math.min(Math.ceil(CFG.H / C) - 1, Math.floor(wy1 / C));
       for (let cj = cj0; cj <= cj1; cj++) for (let ci = ci0; ci <= ci1; ci++) {
         if (!this.groundVisible(ci * C, cj * C, C)) continue;
-        const key = gLvl + ':' + ci + ':' + cj;
+        const key = lvl + ':' + ci + ':' + cj;
         let e = this.ground.get(key);
         if (!e || e.stale) {
-          queue.push({ kind: 'g', key: key, lvl: gLvl, ci: ci, cj: cj, d: Math.abs((ci + 0.5) * C - cam.cx) + Math.abs((cj + 0.5) * C - cam.cy) });
+          queue.push({ kind: 'g', key: key, lvl: lvl, ci: ci, cj: cj, d: Math.abs((ci + 0.5) * C - cam.cx) + Math.abs((cj + 0.5) * C - cam.cy) });
           if (!e) {
             // 退而使用较低分辨率的块
             for (const L2 of LEVELS.slice().reverse()) {
-              if (L2 >= gLvl) continue;
+              if (L2 >= lvl) continue;
               const C2 = CHUNK_PX / L2, k2 = L2 + ':' + Math.floor(ci * C / C2) + ':' + Math.floor(cj * C / C2);
               const e2 = this.ground.get(k2);
               if (e2) { e = e2; break; }
@@ -3396,13 +3380,13 @@
         const C2 = CHUNK_PX / e.lvl;
         if (e.x0 === undefined) { const k = e.key.split(':'); e.x0 = +k[1] * C2; e.y0 = +k[2] * C2; }
         const x0 = e.x0, y0 = e.y0;
-        if (e.lvl !== gLvl) {
+        if (e.lvl !== lvl) {
           // A coarse fallback covers several requested tiles. Clip it so a later fallback
           // cannot paint over a neighbouring tile that already has sharper imagery.
-          ctx.save(); ctx.beginPath(); ctx.rect(ci * C - 1 / gLvl, cj * C - 1 / gLvl, C + 2 / gLvl, C + 2 / gLvl); ctx.clip();
+          ctx.save(); ctx.beginPath(); ctx.rect(ci * C - 1 / lvl, cj * C - 1 / lvl, C + 2 / lvl, C + 2 / lvl); ctx.clip();
         }
         ctx.drawImage(e.cv, 0, 0, CHUNK_PX + 2, CHUNK_PX + 2, x0 - 1 / e.lvl, y0 - 1 / e.lvl, C2 + 2 / e.lvl, C2 + 2 / e.lvl);
-        if (e.lvl !== gLvl) ctx.restore();
+        if (e.lvl !== lvl) ctx.restore();
       }
     }
     ctx.globalAlpha = 1;
@@ -3532,7 +3516,7 @@
     if (!warming) this.warmUntil = 0;
     let budget;
     if (warming) budget = CFG.perf.warmBudgetMs;
-    else if (pending) budget = g.preview ? 4 : CFG.perf.sharpBudgetMs;
+    else if (pending) budget = Math.max(2, Math.min(g.preview ? 4 : CFG.perf.sharpBudgetMs, 16 - (performance.now() - tStart)));
     else {
       budget = this.detail.ema < 14 && !(this.cam.fly) ? Math.min(CFG.perf.prefetchMs, Math.max(0, 14 - (performance.now() - tStart))) : 0;
       if (budget > 0.5) this.prefetch(queue, lvl, { x0: wx0, y0: wy0, x1: wx1, y1: wy1 }, t >= 0.999 && cam.view === 1 && under < 0.99 && (congestion || this.layerFade < 0.99));
@@ -3543,9 +3527,8 @@
     const moving = camKey !== this._camKey; this._camKey = camKey;
     if (moving) this.movedAt = performance.now();
     this.interacting = performance.now() - (this.movedAt || -1e9) < 200;
-    if (moving) budget = Math.min(budget, CFG.perf.movingBudgetMs || 2);
-    // 镜头静止且仍有可见瓦片待绘制时，保证完整补块预算不被后台帧耗时挤占到 0ms，避免出现几十秒才清晰的情况
-    if (moving || !pending) budget = Math.min(budget, Math.max(0, 14 - (performance.now() - (this.frameWorkStart || frameStart))));
+    if (moving) budget = Math.min(budget, CFG.perf.movingBudgetMs || 3);
+    if (!warming || moving) budget = Math.min(budget, Math.max(0, 14 - (performance.now() - (this.frameWorkStart || frameStart))));
     if (this.isoJob) {
       const active = queue.find((q) => q.kind === 'i' && q.key === this.isoJob.key);
       if (!active || this.isoJob.version !== g.city.version) this.cancelIsoJob();
@@ -3561,12 +3544,8 @@
     const queueStart = performance.now();
     let n = 0;
     if (pool && this.groundJob) this.groundJob = null;
-    // 优先把地面块请求全部派发给后台瓦片线程，避免被主线程 iso 建筑块的帧预算 break 饿死
-    if (pool && pool.list && !g.jumping) {
-      for (const q of queue) if (q.kind === 'g') pool.request(q);
-    }
     for (const q of queue) {
-      if (pool && q.kind === 'g' && pool.list) continue;
+      if (pool && q.kind === 'g' && pool.list) { if (!g.jumping) pool.request(q); continue; }
       if (n > 0 && performance.now() - queueStart >= budget) break;
       const t1 = performance.now();
       if (q.kind === 'g') {

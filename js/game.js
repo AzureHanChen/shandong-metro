@@ -58,8 +58,6 @@
       const mayAdvance = !opts.tutorial && opts.mode === 'free';
       const pre = mayAdvance && opts.startYear && Math.round(opts.startYear) > CFG.START.y;
       lp(0.06, '准备地图');
-      // 提前预热地面瓦片工作线程，在计算道路与出行需求期间并行解码地理数据，进图首帧即可直接出高清瓦片
-      if (!sync && CM.R && CM.R.prewarmTiles) CM.R.prewarmTiles();
       yield* g.city.generateGen(g.seed, g.clock.y);
       lp(0.2, '生成城市与道路');
       g.model = new CM.Model(g.city, { deferDemand: true });
@@ -78,16 +76,12 @@
       if (CM.Guangfo) CM.Guangfo.seed(g.econ);
       g.model.fare = g.econ.fare; g.model.crossFee = g.econ.cross;
       g.tasks = new CM.Tasks();
-      // 无既有地铁开局时，仅先跑 1 轮全图路网分配生成初始路况即可进入游戏，剩余拥堵均衡在进图后由后台帧切片静默收敛（总开局提速 ~4 倍）
-      const initPasses = g.mapInit ? 4 : 1;
       g.model.onSolveProgress = function (f) {
         lp(0.3 + (pre ? 0.08 : 0.62) * f, '计算居民出行');
-        // 达到可预览进度后可先阅读简报
-        const briefAt = initPasses === 1 ? 1 : 0.5;
-        if (f === briefAt && showOpeningBrief && !pre && !opts.tutorial && !g.mapInit && D.briefing) showOpeningBrief(g);
+        // 第两轮结束后可先阅读简报，原求解流程继续跑完，随后才创建任务和开局基线。
+        if (f === 0.5 && showOpeningBrief && !pre && !opts.tutorial && !g.mapInit && D.briefing) showOpeningBrief(g);
       };
-      try { if (sync) g.model.solveNow(initPasses); else yield* g.model.solveGen(initPasses); } finally { g.model.onSolveProgress = null; }
-      if (!g.mapInit) g.model.dirty = true;
+      try { if (sync) g.model.solveNow(4); else yield* g.model.solveGen(4); } finally { g.model.onSolveProgress = null; }
       g.econ.startMonth(g.clock.y, g.clock.m);
       const e0 = D.events && D.events[0];
       if (e0) g.logEvent({ tag: e0.tag || '史实', title: e0.title, desc: e0.desc });
@@ -453,8 +447,6 @@
       catch (error) { this.failSettlement(error); return; }
       if (this.pending) return;
     }
-    // 画面仍有大量可见地图瓦片待绘制时（如刚进游戏或大幅跳转视角），暂停后台交通求解，把 CPU 全力让给瓦片迅速清晰化
-    if (CM.R && CM.R.stats && CM.R.stats.pendingVisible > 4) { this._solveMs = 0; return; }
     const ts = performance.now();
     try { this.model.step(budget); }
     catch (error) {

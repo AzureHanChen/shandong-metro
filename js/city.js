@@ -1778,8 +1778,7 @@
       if (d === 0) continue;
       if (d !== 2) { forced[v] = 1; continue; }
       const e1 = cEdge[cStart[v]], e2 = cEdge[cStart[v] + 1];
-      // 仅在道路等级变化时切分导航节点，不再因同一条路改名（如经十路/经十东路）拆分冗余 Dijkstra 节点
-      if (this.eCls[e1] !== this.eCls[e2]) forced[v] = 1;
+      if (this.eCls[e1] !== this.eCls[e2] || this.eName[e1] !== this.eName[e2]) forced[v] = 1;
     }
     yield;
     // 小区连接点
@@ -1793,7 +1792,6 @@
         if (zoneCand.length > 0 && (zoneCand.length & 15) === 0 && performance.now() - sliceAt >= sliceMs) { yield; sliceAt = performance.now(); }
         const cx = zi * Z + Z / 2, cy = zj * Z + Z / 2;
         const cand = [];
-        let hitRad = 9;
         for (let rad = 1; rad <= 9 && cand.length === 0; rad += (rad < 3 ? 2 : 3)) {
           for (let j = Math.max(0, zj * Z - rad); j <= Math.min(this.H, zj * Z + Z + rad); j++) {
             for (let i = Math.max(0, zi * Z - rad); i <= Math.min(this.W, zi * Z + Z + rad); i++) {
@@ -1801,16 +1799,13 @@
               if (cDeg[v] > 0) cand.push([v, U.dist(vx[v], vy[v], cx, cy)]);
             }
           }
-          if (cand.length) hitRad = rad;
         }
         cand.sort(function (a, b) { return a[1] - b[1]; });
-        // 城区核心格保留 2 个道路接入点、外围稀疏格保留 1 个（相比固定 3 个可大幅精简汽车导航图节点数而不影响连通性与视觉）
-        const maxPick = hitRad <= 1 ? 2 : 1;
         const pick = [];
         for (const cnd of cand) {
-          if (pick.length >= maxPick) break;
+          if (pick.length >= 3) break;
           let ok = true;
-          for (const p of pick) if (U.dist(vx[p[0]], vy[p[0]], vx[cnd[0]], vy[cnd[0]]) < 1.8) ok = false;
+          for (const p of pick) if (U.dist(vx[p[0]], vy[p[0]], vx[cnd[0]], vy[cnd[0]]) < 1.6) ok = false;
           if (ok) pick.push(cnd);
         }
         for (const p of pick) forced[p[0]] = 1;
