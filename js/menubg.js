@@ -122,6 +122,34 @@
       g.beginPath(); g.arc(P0.x * W, P0.y * H, r, 0, Math.PI * 2);
       g.fillStyle = N ? '#162133' : '#ffffff'; g.fill(); g.lineWidth = Math.max(1, r * 0.45); g.strokeStyle = N ? P.c : '#3b4656'; g.stroke();
     }
+    // 换乘站：多色分段外环，直观呈现所有交汇线路的标识色
+    if (Array.isArray(D.interchanges)) {
+      for (const ic of D.interchanges) {
+        const cx = (ic.x / 1e4) * W, cy = (ic.y / 1e4) * H;
+        const r = Math.max(2.6, ic.s * sc * 0.115);
+        const lw = Math.max(1.5, r * 0.52);
+        const cs = ic.cs || [];
+        if (cs.length < 2) continue;
+        // 衬底光晕
+        g.beginPath(); g.arc(cx, cy, r + lw * 0.75, 0, Math.PI * 2);
+        g.fillStyle = N ? 'rgba(10,16,28,0.85)' : 'rgba(255,255,255,0.96)';
+        g.fill();
+        // 分段绘出各换乘线路色彩
+        const step = (Math.PI * 2) / cs.length;
+        g.lineCap = 'butt';
+        g.lineWidth = lw;
+        for (let k = 0; k < cs.length; k++) {
+          g.beginPath();
+          g.arc(cx, cy, r, -Math.PI / 2 + k * step, -Math.PI / 2 + (k + 1) * step + 0.04);
+          g.strokeStyle = cs[k];
+          g.stroke();
+        }
+        g.lineCap = 'round';
+        g.beginPath(); g.arc(cx, cy, Math.max(1.1, r - lw * 0.5), 0, Math.PI * 2);
+        g.fillStyle = N ? '#162133' : '#ffffff';
+        g.fill();
+      }
+    }
     return c;
   };
   const CAR_L = ['#3d4757', '#556070', '#2b3442', '#6b7686', '#b03a2e', '#24527e', '#c98417', '#3d4757'];
@@ -210,13 +238,32 @@
           if (placed.some(function (p) { return Math.hypot(p.x - lb.x, p.y - lb.y) < 520; })) continue;
           placed.push(lb);
           const tag = document.createElement('div');
-          tag.className = 'mbg-st';
+          const cs = Array.isArray(lb.cs) && lb.cs.length ? lb.cs : [lb.c];
+          tag.className = cs.length > 1 ? 'mbg-st is-ic' : 'mbg-st';
           tag.style.left = (lb.x / 100).toFixed(2) + '%';
           tag.style.top = (lb.y / 100).toFixed(2) + '%';
-          tag.style.setProperty('--st-c', lb.c);
+          tag.style.setProperty('--st-c', cs[0]);
+          if (cs.length > 1) {
+            const stops = cs.map(function (c, i) {
+              const a = Math.round((i * 360) / cs.length), b = Math.round(((i + 1) * 360) / cs.length);
+              return c + ' ' + a + 'deg ' + b + 'deg';
+            }).join(', ');
+            tag.style.setProperty('--st-ring', 'conic-gradient(' + stops + ')');
+          }
           const txt = document.createElement('span');
           txt.className = 'mbg-st-t';
-          txt.textContent = lb.n;
+          if (cs.length > 1) {
+            const dots = document.createElement('span');
+            dots.className = 'mbg-st-dots';
+            for (const c of cs) {
+              const dot = document.createElement('span');
+              dot.className = 'mbg-st-dot';
+              dot.style.background = c;
+              dots.appendChild(dot);
+            }
+            txt.appendChild(dots);
+          }
+          txt.appendChild(document.createTextNode(lb.n));
           const pin = document.createElement('span');
           pin.className = 'mbg-st-pin';
           tag.appendChild(txt);

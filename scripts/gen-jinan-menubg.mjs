@@ -26,10 +26,10 @@ const JINAN_LINES = JSON.parse(fs.readFileSync(path.join(ROOT, 'scripts', 'jinan
 
 // Representative landmark stations to show labels on the menu preview
 const FEATURED_LABELS = new Set([
-  '济南西站', '济南站', '济南东站', '济泺路', '历山路', '洪家楼', '洪楼广场',
+  '济南西站', '济南站', '济南东站', '济泺路', '历山路', '解放桥', '洪家楼', '洪楼广场',
   '八涧堡', '龙奥大厦', '八一立交桥', '转山西路', '软件园', '黄河南岸', '王府庄', '腊山',
   '大明湖', '奥体中心', '山东大学', '中央商务区', '华山', '华山北', '大观园',
-  '英雄山', '都市阳台', '鹊山', '桑梓店', '药山',
+  '英雄山', '都市阳台', '鹊山北', '桑梓店', '药山', '美里湖',
 ]);
 
 function smoothCatmull(pts, subdiv = 4) {
@@ -194,13 +194,40 @@ async function main() {
 
     const labels = [];
     const seenLabel = new Set();
-    const lines = jinanLines.map((ln) => {
+    const lineWorldPolys = jinanLines.map((ln) => ln.pts.map(([lat, lon]) => llW(lat, lon)));
+    const distPtToPoly = (sx, sy, poly) => {
+      let best = Infinity;
+      for (let i = 0; i + 1 < poly.length; i++) {
+        const [ax, ay] = poly[i], [bx, by] = poly[i + 1];
+        const dx = bx - ax, dy = by - ay, l2 = dx * dx + dy * dy;
+        const t = l2 > 1e-9 ? Math.max(0, Math.min(1, ((sx - ax) * dx + (sy - ay) * dy) / l2)) : 0;
+        const d = Math.hypot(sx - (ax + t * dx), sy - (ay + t * dy));
+        if (d < best) best = d;
+      }
+      return best;
+    };
+    const colorsAtWorld = (sx, sy, ownC) => {
+      const cs = [ownC];
+      for (let li = 0; li < jinanLines.length; li++) {
+        const c = jinanLines[li].c;
+        if (cs.includes(c)) continue;
+        if (distPtToPoly(sx, sy, lineWorldPolys[li]) <= 0.45) cs.push(c);
+      }
+      return cs;
+    };
+
+    const interchanges = [];
+    const wetWarn = [];
+    const lines = jinanLines.map((ln, lidx) => {
       const p = [], w = [], st = [];
-      const wxy = [];
+      const wxy = lineWorldPolys[lidx];
       let acc = 0;
-      for (let i = 0; i < ln.pts.length; i++) {
-        const [wx, wy] = llW(ln.pts[i][0], ln.pts[i][1]);
-        wxy.push([wx, wy]);
+      for (let i = 0; i < wxy.length; i++) {
+        const [wx, wy] = wxy[i];
+        if (lidx === jinanLines.length - 1) {
+          const cell = city.cellAt(wx, wy);
+          if (cell >= 0 && city.landFrac[cell] < 0.5) wetWarn.push([i, ln.pts[i], +city.landFrac[cell].toFixed(2)]);
+        }
         if (i > 0) acc += Math.hypot(wx - wxy[i - 1][0], wy - wxy[i - 1][1]);
         const sp = proj(wx, wy);
         p.push(sp[0], sp[1]);
@@ -209,19 +236,32 @@ async function main() {
       // Project real OSM stations onto the polyline arc distance
       for (const [nm, lat, lon] of ln.stops) {
         const [sx, sy] = llW(lat, lon);
-        let bestD = Infinity, bestW = 0;
+        let bestD = Infinity, bestW = 0, bestI = 0;
         for (let i = 0; i + 1 < wxy.length; i++) {
           const [ax, ay] = wxy[i], [bx, by] = wxy[i + 1];
           const dx = bx - ax, dy = by - ay, l2 = dx * dx + dy * dy;
           const t = l2 > 1e-9 ? Math.max(0, Math.min(1, ((sx - ax) * dx + (sy - ay) * dy) / l2)) : 0;
           const d = Math.hypot(sx - (ax + t * dx), sy - (ay + t * dy));
-          if (d < bestD) { bestD = d; bestW = w[i] + Math.round(t * (w[i + 1] - w[i])); }
+          if (d < bestD) { bestD = d; bestW = w[i] + Math.round(t * (w[i + 1] - w[i])); bestI = i; }
         }
         st.push(bestW);
         const sp = proj(sx, sy);
+        const cs = colorsAtWorld(sx, sy, ln.c);
+        if (cs.length >= 2 && sp[0] >= -500 && sp[0] <= 10500 && sp[1] >= -500 && sp[1] <= 10500) {
+          const existing = interchanges.find((ic) => Math.hypot(ic.x - sp[0], ic.y - sp[1]) < 140);
+          if (existing) {
+            for (const c of cs) if (!existing.cs.includes(c)) existing.cs.push(c);
+          } else {
+            const pA = proj(wxy[bestI][0], wxy[bestI][1]);
+            const pB = proj(wxy[Math.min(wxy.length - 1, bestI + 1)][0], wxy[Math.min(wxy.length - 1, bestI + 1)][1]);
+            const dwSeg = Math.max(1e-4, Math.hypot(wxy[Math.min(wxy.length - 1, bestI + 1)][0] - wxy[bestI][0], wxy[Math.min(wxy.length - 1, bestI + 1)][1] - wxy[bestI][1]));
+            const sPix = Math.round(Math.hypot((pB[0] - pA[0]) * 0.32, (pB[1] - pA[1]) * 0.18) / dwSeg);
+            interchanges.push({ x: sp[0], y: sp[1], s: Math.max(18, Math.min(90, sPix)), cs });
+          }
+        }
         if (featSet.has(nm) && !seenLabel.has(nm) && sp[0] >= 2500 && sp[0] <= 9500 && sp[1] >= 700 && sp[1] <= 9300) {
           seenLabel.add(nm);
-          labels.push({ n: nm, x: sp[0], y: sp[1], c: ln.c });
+          labels.push({ n: nm, x: sp[0], y: sp[1], c: ln.c, cs });
         }
       }
       if (!st.length) {
@@ -263,10 +303,16 @@ async function main() {
       if (!isBridge && totPts > 0 && wetPts / totPts > 0.25) continue;
       roads.push({ k: k >= 4 ? 4 : 3, p: spts, w: warr });
     }
-    return { v: 3, w: 3200, h: 1800, lines, labels, roads };
+    return { v: 3, w: 3200, h: 1800, lines, interchanges, labels, roads, _wetWarn: wetWarn };
   }, { jinanLines: preparedLines, featured: Array.from(FEATURED_LABELS) });
 
-  console.log(`Projected ${projData.lines.length} Jinan Metro lines and ${projData.roads.length} roads`);
+  if (projData._wetWarn && projData._wetWarn.length) {
+    console.warn('WARNING: Line 12 wet points:', JSON.stringify(projData._wetWarn));
+  } else {
+    console.log('Line 12 water check: 0 wet points (100% dry land!)');
+  }
+  delete projData._wetWarn;
+  console.log(`Projected ${projData.lines.length} Jinan Metro lines, ${projData.interchanges.length} interchanges, and ${projData.roads.length} roads`);
   projData.roads.sort((a, b) => (b.k - a.k) || (b.w[b.w.length - 1] - a.w[a.w.length - 1]));
   if (projData.roads.length > 520) projData.roads = projData.roads.slice(0, 520);
 
