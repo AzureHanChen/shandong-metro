@@ -58,6 +58,8 @@
       const mayAdvance = !opts.tutorial && opts.mode === 'free';
       const pre = mayAdvance && opts.startYear && Math.round(opts.startYear) > CFG.START.y;
       lp(0.06, '准备地图');
+      // 提前预热地面瓦片工作线程，在计算道路与出行需求期间并行解码地理数据，进图首帧即可直接出高清瓦片
+      if (!sync && CM.R && CM.R.prewarmTiles) CM.R.prewarmTiles();
       yield* g.city.generateGen(g.seed, g.clock.y);
       lp(0.2, '生成城市与道路');
       g.model = new CM.Model(g.city, { deferDemand: true });

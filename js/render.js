@@ -116,10 +116,11 @@
     if (this.list && this.geo === CM.GEO) return true;
     this.stop();
     try {
-      const cores = navigator.hardwareConcurrency || 2, n = (navigator.deviceMemory <= 4 || matchMedia('(pointer:coarse)').matches) ? 1 : cores >= 8 ? 2 : 1, id = CM.mapId, mp = CM.curMap ? CM.curMap() : null;
+      const cores = navigator.hardwareConcurrency || 2, lowMem = (navigator.deviceMemory && navigator.deviceMemory <= 4) || matchMedia('(pointer:coarse)').matches;
+      const n = lowMem ? 1 : Math.min(4, Math.max(2, Math.floor(cores / 2))), id = CM.mapId, mp = CM.curMap ? CM.curMap() : null;
       const data = { landmarks: D.landmarks, runways: D.runways, airport: D.airport, reclaim: (D.reclaim || []).map(function (r) { return { id: r.id, year: r.year, name: r.name }; }), hsrYear: D.hsrYear, railYears: D.railYears, walls: D.walls };
       const regionalRailYears = D.railByRegion ? CM.Geo.rail.map(function (r) { return r.year || 0; }) : null;
-      const geoFile = id === 'jn' ? 'geo_jn.js' : mp && mp.geo.file ? CM.geoAssetPath(mp.geo).split('/').pop() : null;
+      const geoFile = mp && mp.geo && mp.geo.file ? CM.geoAssetPath(mp.geo).split('/').pop() : null;
       const msg = { type: 'map', regionalRailYears: regionalRailYears, data: data, cfg: { W: CFG.W, H: CFG.H, START: CFG.START }, region: mp ? mp.region : null, geoId: id, geoFile: geoFile, geo: geoFile ? null : CM.GEO };
       this.list = [];
       for (let i = 0; i < n; i++) {
@@ -209,7 +210,8 @@
   };
   TilePool.prototype.requestOverview = function () {
     if (this.ovBusy) return;
-    const sl = this.list[0];
+    // 总览图交给末尾工作线程，避免阻塞 0 号线程渲染当前视口高清瓦片
+    const sl = this.list[this.list.length - 1];
     try {
       this.sync();
       sl.w.postMessage({ type: 'overview', ep: this.ep, version: this.R.game.city.version });
@@ -617,6 +619,11 @@
       }
     }
     ctx.restore();
+  };
+
+  Renderer.prototype.prewarmTiles = function () {
+    if (typeof document !== 'undefined' && !this.tiles) this.tiles = new TilePool(this);
+    if (this.tiles) this.tiles.ready();
   };
 
   Renderer.prototype.setGame = function (g) {
