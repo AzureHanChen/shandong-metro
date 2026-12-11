@@ -123,7 +123,7 @@
     rural: { pop: 420, jobs: 100 },
     roadYears: { '观海路': 2000, '滨海中路': 2002, '荣乌高速': 2004, '港城大街': 2006, '德润快速路': 2024, '山海快速路': 2025 },
     railYears: { '青荣城际线': 2014, '龙烟线': 2017, '潍烟高速线': 2024 },
-    bridgeYears: {}, bridgeDefaultYear: 2000, simRoads: [], bgViz: {},
+    bridgeYears: {}, bridgeDefaultYear: 2000, roadsAtStart: true, linkRoadYears: true, simRoads: [], bgViz: {},
     landmarks: [
       xy(37.548, 121.399, { id: 'yt_hill', name: '烟台山灯塔', w: 120, d: 120, year: 1905, kind: 'tower', h: 42 }),
       xy(37.547, 121.377, { id: 'yt_station', name: '烟台站', w: 280, d: 150, year: 1956, kind: 'rail', h: 28 }),

@@ -91,7 +91,7 @@
     rural: { pop: 460, jobs: 110 },
     roadYears: { '青银高速': 2000, '宝通街快速路': 2022, '北海路': 2002 },
     railYears: { '胶济客专线': 2008, '济青高速线': 2018, '潍荣高速线': 2020, '潍烟高速线': 2024, '津潍-济青联络线': 2027 },
-    bridgeYears: {}, bridgeDefaultYear: 2000, simRoads: [], bgViz: {},
+    bridgeYears: {}, bridgeDefaultYear: 2000, roadsAtStart: true, linkRoadYears: true, simRoads: [], bgViz: {},
     landmarks: [
       xy(36.696, 119.092, { id: 'wf_station', name: '潍坊站', w: 280, d: 150, year: 1902, kind: 'rail', h: 28 }),
       xy(36.796, 119.189, { id: 'wf_north', name: '潍坊北站', w: 400, d: 280, year: 2018, kind: 'rail', h: 42 }),

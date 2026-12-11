@@ -99,7 +99,7 @@
     rural: { pop: 460, jobs: 110 },
     roadYears: { '崇文大道': 2008, '内环高架路': 2020, '日兰高速': 2002 },
     railYears: { '京沪高铁': 2011, '日兰高速线': 2019, '济枣高速线': 2027 },
-    bridgeYears: {}, bridgeDefaultYear: 2000, simRoads: [], bgViz: {},
+    bridgeYears: {}, bridgeDefaultYear: 2000, roadsAtStart: true, linkRoadYears: true, simRoads: [], bgViz: {},
     landmarks: [
       xy(35.405, 116.586, { id: 'jng_taibailou', name: '太白楼', w: 160, d: 120, year: 1391, kind: 'tower', h: 24 }),
       xy(35.393, 116.596, { id: 'jng_station', name: '济宁站', w: 260, d: 140, year: 1912, kind: 'rail', h: 26 }),

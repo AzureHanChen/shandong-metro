@@ -145,7 +145,7 @@
       '东西快速路': 2001, '环湾路': 2008, '跨海大桥高架路': 2011, '辽阳路快速路': 2023, '重庆高架路': 2023,
     },
     railYears: { '胶济客专线': 2008, '青荣城际线': 2014, '济青高速线': 2018, '青盐线': 2018 },
-    bridgeYears: { '胶州湾大桥': 2011 }, bridgeDefaultYear: 2000, simRoads: [],
+    bridgeYears: { '胶州湾大桥': 2011 }, bridgeDefaultYear: 2000, roadsAtStart: true, linkRoadYears: true, simRoads: [],
     bgViz: { ferries: [
       { name: '青岛港—黄岛轮渡', piers: ['青岛轮渡', '黄岛轮渡'], n: 2, color: '#f4f1e8', pts: [llW(36.068, 120.298), llW(36.009, 120.220)] },
     ] },

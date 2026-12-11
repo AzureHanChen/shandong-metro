@@ -104,7 +104,7 @@
     rural: { pop: 500, jobs: 120 },
     roadYears: { '北京路沂河桥': 2006, '祊河桥': 2000, '蒙山高架路': 2017, '双岭高架路': 2019, '沂河路高架': 2022, '陶然路高架': 2024 },
     railYears: { '日兰高速线': 2019 },
-    bridgeYears: { '北京路沂河桥': 2006 }, bridgeDefaultYear: 2000, simRoads: [], bgViz: {},
+    bridgeYears: { '北京路沂河桥': 2006 }, bridgeDefaultYear: 2000, roadsAtStart: true, linkRoadYears: true, simRoads: [], bgViz: {},
     landmarks: [
       xy(35.060, 118.348, { id: 'ly_square', name: '人民广场', w: 260, d: 200, year: 1998, kind: 'memorial', h: 25 }),
       xy(35.037, 118.337, { id: 'ly_station', name: '临沂站', w: 260, d: 140, year: 1985, kind: 'rail', h: 26 }),

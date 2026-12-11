@@ -177,7 +177,7 @@
       '济莱高速线': 2022, '济郑高速线': 2023, '济滨高速线': 2026, '济枣高速线': 2027,
     },
     bridgeYears: { '建邦黄河大桥': 2010, '凤凰大桥': 2022, '齐鲁黄河大桥': 2024 },
-    bridgeDefaultYear: 2000, simRoads: [], bgViz: {},
+    bridgeDefaultYear: 2000, roadsAtStart: true, linkRoadYears: true, simRoads: [], bgViz: {},
     landmarks: [
       xy(36.661, 117.016, { id: 'jn_baotu', name: '趵突泉', w: 220, d: 180, year: 1000, kind: 'traditional', h: 16 }),
       xy(36.674, 117.024, { id: 'jn_daming', name: '大明湖·超然楼', w: 120, d: 100, year: 1300, kind: 'tower', h: 51 }),

@@ -98,7 +98,7 @@
     rural: { pop: 450, jobs: 110 },
     roadYears: { '青银高速': 2000, '滨莱高速': 2006, '鲁泰大道': 2004, '北京路': 2008, '原山大道快速路': 2023, '昌国路快速路': 2023 },
     railYears: { '胶济客专线': 2008, '济青高速线': 2018 },
-    bridgeYears: {}, bridgeDefaultYear: 2000, simRoads: [], bgViz: {},
+    bridgeYears: {}, bridgeDefaultYear: 2000, roadsAtStart: true, linkRoadYears: true, simRoads: [], bgViz: {},
     landmarks: [
       xy(36.798, 118.046, { id: 'zb_station', name: '淄博站', w: 280, d: 150, year: 1903, kind: 'rail', h: 28 }),
       xy(36.895, 118.020, { id: 'zb_north', name: '淄博北站', w: 380, d: 260, year: 2018, kind: 'rail', h: 42 }),
