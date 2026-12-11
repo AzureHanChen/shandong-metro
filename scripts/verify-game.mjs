@@ -117,6 +117,10 @@ export async function inspectGame(root = projectRoot) {
   }
   const maps = CM.MAP_ORDER.map(id => {
     const m = CM.MAPS[id], c = m.cfg, p = m.geo.proj;
+    for (const theme of ['light', 'dark']) {
+      const asset = files.get(requireAsset(root, CM.mapThumb(id, theme))).bytes;
+      if (asset.toString('ascii', 0, 4) !== 'RIFF' || asset.toString('ascii', 8, 12) !== 'WEBP') throw new Error('地图缩略图格式无效：' + id + ' ' + theme);
+    }
     const traitErrors = CM.Traits.validate(m);
     if (traitErrors.length) throw new Error('城市特色配置错误：' + id + ' ' + traitErrors.join('；'));
     if (m.id !== id || !Number.isInteger(m.mapVersion) || m.mapVersion < 1 || !c.W || !c.H || CM.CFG.CELL_M !== 250 || (m.kind === 'real' && !p)) throw new Error('地图登记或尺寸无效：' + id);

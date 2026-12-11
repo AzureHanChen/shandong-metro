@@ -370,109 +370,13 @@
     return { min: 0, max: Math.max(step * 4, Math.round(R.max * k / step) * step), step: step };
   };
 
-  // 地图缩略图：水系、主要道路与铁路（不切换当前地图，直接解码该地图的数据），按主题配色，结果缓存。
-  // v2.4：以前打开选择地图时逐张同步画图并编码（每张数十至数百毫秒，打开列表明显卡一下）。现在画图分成小段（生成器，每段几毫秒），
-  // 编码交给 toBlob 在后台完成；主菜单空闲时预先生成，选图列表拿到就显示
-  const thumbs = {}, pend = {};
-  const drawThumb = function* (id, theme, hd) {
-    const m = MAPS[id];
-    const G = m.geo, dec = CM.Geo.dec, Wc = m.cfg.W, Hc = m.cfg.H;
-    const S = hd ? Math.min(1800 / Wc, 1200 / Hc) : Math.min(640 / Wc, 400 / Hc), cv = document.createElement('canvas');
-    cv.width = Math.round(Wc * S); cv.height = Math.round(Hc * S);
-    // CPU 位图（之后要编码成图片）；分段之间先提交已记录的绘制命令（同 render.js 的 flushCanvas：跨帧分段绘制时 Chromium 可能丢掉整段命令）
-    const c = cv.getContext('2d', { willReadFrequently: true }), dark = theme === 'dark', sync = function () { c.getImageData(0, 0, 1, 1); };
-    c.fillStyle = dark ? '#1b2533' : '#eef3f0'; c.fillRect(0, 0, cv.width, cv.height);
-    c.setTransform(S, 0, 0, S, 0, 0);
-    let n = 0;
-    const poly = function* (rows, col) {
-      c.fillStyle = col; c.beginPath();
-      for (const row of rows) { for (let k = 1; k < row.length; k++) { if (typeof row[k] !== 'string') continue; const p = CM.Geo.orient(dec(row[k], 1), row[k][0] === 'o'); c.moveTo(p[0], p[1]); for (let q = 2; q < p.length; q += 2) c.lineTo(p[q], p[q + 1]); } if (++n % 150 === 0) { sync(); yield; } }
-      c.fill('nonzero');   // 环方向已统一（geo.js orient），重叠的水面、林地叠加而不抵消
-    };
-    const line = function (p) { c.beginPath(); c.moveTo(p[0], p[1]); for (let q = 2; q < p.length; q += 2) c.lineTo(p[q], p[q + 1]); c.stroke(); };
-    yield* poly(G.woods || [], dark ? '#22362f' : '#dbe9dc');
-    yield* poly(G.reserves || [], dark ? '#2a4238' : '#c9dfcc');
-    yield* poly(G.parks || [], dark ? '#264034' : '#cfe6cf');
-    yield* poly((G.water || []).filter(function (r) { return typeof r[1] !== 'number'; }), dark ? '#2b4f78' : '#a9cdeb');
-    c.lineCap = 'round'; c.lineJoin = 'round';
-    for (const r of G.water || []) if (typeof r[1] === 'number') { c.strokeStyle = dark ? '#2b4f78' : '#a9cdeb'; c.lineWidth = Math.max(r[1], 0.25); line(dec(r[2])); if (++n % 150 === 0) { sync(); yield; } }
-    for (const r of G.rail || []) { if (r[1] & 2) continue; c.strokeStyle = dark ? '#5b6676' : '#9aa3ae'; c.lineWidth = 0.18; line(dec(r[2])); if (++n % 150 === 0) { sync(); yield; } }
-    for (const cls of hd ? [2, 3, 4] : [3, 4]) for (const r of G.roads || []) {
-      if (r[1] !== cls || (r[2] & 6)) continue;
-      c.strokeStyle = dark ? (cls === 4 ? '#b8964a' : cls === 3 ? '#6f7b8c' : '#4f5a68') : (cls === 4 ? '#f0b54a' : cls === 3 ? '#c4ccd6' : '#d6dce3'); c.lineWidth = cls === 4 ? 0.45 : cls === 3 ? 0.3 : 0.2;
-      line(dec(r[3])); if (++n % 150 === 0) { sync(); yield; }
-    }
-    sync();
-    return cv;
-  };
-  const finish = function (it) { let r = it.next(); while (!r.done) r = it.next(); return r.value; };
-  // 同步取得（必须马上有图时；有缓存直接返回）
+  // 缩略图由地理底图预先生成，选图、简报与载入动画共用当前主题的图片。
   CM.mapThumb = function (id, theme) {
-    const key = id + ':' + theme;
-    if (thumbs[key]) return thumbs[key];
-    if (!MAPS[id]) return null;
-    if (!CM.geoReady(id)) { CM.mapThumbAsync(id, theme); return null; }
-    thumbs[key] = finish(drawThumb(id, theme)).toDataURL('image/jpeg', 0.9);
-    return thumbs[key];
+    return MAPS[id] ? 'img/map-thumbs/' + id + '-' + (theme === 'dark' ? 'dark' : 'light') + '.webp' : null;
   };
-  CM.mapThumbReady = function (id, theme, hd) { return thumbs[id + ':' + theme + (hd ? ':hd' : '')] || null; };
-  // 后台生成：空闲时分段画图，toBlob 编码，结果为对象 URL
-  const idle = window.requestIdleCallback ? function (f) { window.requestIdleCallback(f, { timeout: 400 }); } : function (f) { setTimeout(function () { f({ timeRemaining: function () { return 6; } }); }, 16); };
-  // 画图（不编码）：结果是画布，世界地图可以直接画上去，不必等编码与解码。每段至少做几毫秒——画面持续动画、
-  // 空闲回调只能超时触发时（剩余时间为 0）也照常推进（v2.4 以前此时每 0.4 秒才画一小段，城市画面要等好几秒）
-  const drawn = {}, pendDraw = {};
-  let thumbQueue = Promise.resolve();
-  CM.mapThumbDraw = function (id, theme, hd) {
-    const key = id + ':' + theme + (hd ? ':hd' : '');
-    if (drawn[key]) return Promise.resolve(drawn[key]);
-    if (pendDraw[key]) return pendDraw[key];
-    if (!MAPS[id]) return Promise.resolve(null);
-    // 画图期间占用该地图的地理数据（未载入时先载入），画完释放（当前地图除外）；载入失败时没有缩略图
-    const draw = thumbQueue.then(function () { return CM.holdGeo(id); }).then(function () {
-      const it = drawThumb(id, theme, hd);
-      return new Promise(function (res) {
-        const step = function (dl) {
-          let r;
-          try {
-            const t0 = performance.now(), budget = dl.didTimeout ? 8 : Math.max(4, dl.timeRemaining() - 1);
-            r = it.next();
-            while (!r.done && performance.now() - t0 < budget) r = it.next();
-          } catch (e) { console.error(e); CM.unholdGeo(id); delete pendDraw[key]; res(null); return; }
-          if (!r.done) { idle(step); return; }
-          CM.unholdGeo(id);
-          drawn[key] = r.value; delete pendDraw[key]; res(r.value);
-        };
-        idle(step);
-      });
-    }, function () { delete pendDraw[key]; return null; });
-    thumbQueue = pendDraw[key] = draw;
-    return draw;
-  };
-  CM.mapThumbAsync = function (id, theme, hd) {
-    const key = id + ':' + theme + (hd ? ':hd' : '');
-    if (thumbs[key]) return Promise.resolve(thumbs[key]);
-    if (pend[key]) return pend[key];
-    if (!MAPS[id]) return Promise.resolve(null);
-    return (pend[key] = CM.mapThumbDraw(id, theme, hd).then(function (cv) {
-      if (!cv) { delete pend[key]; return null; }
-      return new Promise(function (res) {
-        // 编码完成后画布不再保留（对象 URL 足够；世界地图打开期间自己持有画布）
-        const done = function (url) { thumbs[key] = url; delete pend[key]; delete drawn[key]; res(url); };
-        if (cv.toBlob) cv.toBlob(function (b) { done(b ? URL.createObjectURL(b) : cv.toDataURL('image/jpeg', 0.9)); }, 'image/jpeg', 0.9);
-        else done(cv.toDataURL('image/jpeg', 0.9));
-      });
-    }));
-  };
-  // 图片元素先空着，缩略图就绪后淡入（列表、城市海报、简报共用）
   CM.thumbInto = function (img, id, theme) {
-    const u = CM.mapThumbReady(id, theme);
-    if (u) { img.src = u; return img; }
-    img.classList.add('thumb-wait');
-    CM.mapThumbAsync(id, theme).then(function (url) { if (url) { img.src = url; img.classList.remove('thumb-wait'); } });
+    const src = CM.mapThumb(id, theme);
+    if (src) img.src = src;
     return img;
-  };
-  // 主菜单只预绘默认地图，其他缩略图打开选图页时生成。
-  CM.prewarmThumbs = function (theme) {
-    return CM.mapThumbAsync('jn', theme);
   };
 })(window.CM);

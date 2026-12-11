@@ -3555,7 +3555,6 @@ body.ops-open #feed > :not(#toasts) { display: none; }
 .mc-content .fo-unit { flex-wrap: wrap; min-width: 0; }
 .mc-content .fo-unit .grow { min-width: 0; overflow-wrap: anywhere; }
 
-.thumb-wait { opacity: 0; }
 
 /* v2.6–v2.7 城市特色与管理界面 */
 /* 线网图平移、缩放（v2.7 性能）：SVG 比画布四周各大半屏，手势中只用变换移动已画好的图，停下后再重画（见 netmap.js setView） */

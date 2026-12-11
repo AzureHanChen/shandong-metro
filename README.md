@@ -46,6 +46,8 @@ cd dist && python3 -m http.server 8080
 python3 scripts/gen-shandong-geo.py jn qd yt zb ly wf jng
 ```
 
+地理底图更新后，用 Playwright 和 Chromium 运行 `node scripts/gen-map-thumbnails.mjs` 重新生成选图缩略图。可用 `CM_PLAYWRIGHT` 和 `CM_BROWSER` 指定已有安装的位置。
+
 ---
 
 ## 许可与致谢

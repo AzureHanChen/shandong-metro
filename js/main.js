@@ -277,7 +277,10 @@
     ui._loadingSlotId = null;
     if (CM.Soundscape) CM.Soundscape.reset();
     const mp = CM.MAPS[opts.map] || CM.MAPS.jn;
-    runLoad(mp.id, opts.startYear > mp.cfg.START.y ? '从 ' + mp.cfg.START.y + ' 年推演到 ' + opts.startYear + ' 年的' + mp.data.city : '正在生成 ' + mp.cfg.START.y + ' 年的' + mp.data.city + '，并计算居民出行…', function () { return CM.Game.createGen(opts); }, true, '创建新游戏');
+    const message = opts.startYear > mp.cfg.START.y ? '从 ' + mp.cfg.START.y + ' 年推演到 ' + opts.startYear + ' 年的' + mp.data.city : '正在生成 ' + mp.cfg.START.y + ' 年的' + mp.data.city + '，并计算居民出行…';
+    runLoad(mp.id, message, function () {
+      return CM.Game.createGen(opts, false, function (game) { ui.showBriefing(null, game); });
+    }, true, '创建新游戏');
   };
   CM.loadGame = function (data) {
     if (CM.Soundscape) CM.Soundscape.reset();
@@ -393,5 +396,4 @@
   requestAnimationFrame(frame);
   showMenuBg(true);
   CM.Save.init().then(function () { ui.showStart(); }, function () { ui.showStart(); });
-  setTimeout(function () { if (CM.prewarmThumbs) CM.prewarmThumbs(document.documentElement.dataset.theme); }, 1500);
 })(window.CM);

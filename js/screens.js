@@ -384,8 +384,8 @@
 
   // ======================== 开局简报 ========================
   // 新开存档时：这座城市当时的交通格局、你的起点与首批任务；之后可在日期面板或菜单中再次查看
-  UI.prototype.showBriefing = function (after) {
-    const self = this, g = this.g(), D = CM.DATA, B = D.briefing, mp = CM.curMap();
+  UI.prototype.showBriefing = function (after, openingGame) {
+    const self = this, g = openingGame || this.g(), D = CM.DATA, B = D.briefing, mp = CM.curMap();
     if (!g || !B) { if (after) after(); return; }
     const theme = document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
     const done = function () { self.closeScreen(); if (after) after(); };
@@ -427,7 +427,7 @@
     const free = g.econ.isFree();
     parts.push(h('div', { class: 'msel-facts brief-facts' },
       h('div', null, h('span', null, '模式'), h('b', null, free ? '自由建造' : '经营挑战')),
-      h('div', null, h('span', null, free ? '资金' : '可用资金'), h('b', null, free ? '不限' : U.fmtMoney(g.econ.funds))),
+      openingGame ? null : h('div', null, h('span', null, free ? '资金' : '可用资金'), h('b', null, free ? '不限' : U.fmtMoney(g.econ.funds))),
       h('div', null, h('span', null, '人口'), h('b', null, U.fmtPeople(tot.pop))),
       h('div', null, h('span', null, '已开放区域'), h('b', null, open + ' / ' + regs)),
       h('div', null, h('span', null, '票价'), h('b', null, UI.fareText(g.econ.fare).replace('/次', ''))),
@@ -437,13 +437,16 @@
       parts.push(h('div', { class: 'msel-sec' }, ic('tasks', 15), atStart ? '首批任务' : '进行中的任务'));
       parts.push(h('div', { class: 'brief-tasks' }, tasks.map(function (t) { return h('div', null, ic('flag', 14), h('b', null, t.title), t.deadline ? h('span', null, '截止 ' + t.deadline[0] + '年' + t.deadline[1] + '月') : null); })));
     }
-    const card = h('div', { class: 'card brief' },
-      h('div', { class: 'brief-scroll' }, parts),
+    const before = this.screen.classList.contains('brief-opening') ? this.screen.querySelector('.brief-scroll') : null;
+    const scroll = h('div', { class: 'brief-scroll' }, parts);
+    const card = h('div', { class: 'card brief' }, scroll,
       h('div', { class: 'brief-acts' },
-        h('span', { class: 'tiny muted grow' }, '游戏已暂停。之后可在日期面板或菜单中再次查看简报。'),
-        h('button', { class: 'btn', onclick: function () { self.closeScreen(); self.openPage('tasks', null, { root: true }); } }, ic('tasks'), '查看任务'),
-        h('button', { class: 'btn primary', onclick: done }, '开始规划', ic('arrowR'))));
-    this.openScreen(card, done, 'brief-screen');
+        h('span', { class: 'tiny muted grow', role: openingGame ? 'status' : null }, openingGame ? '正在完成居民出行计算…' : '游戏已暂停。之后可在日期面板或菜单中再次查看简报。'),
+        openingGame ? null : h('button', { class: 'btn', onclick: function () { self.closeScreen(); self.openPage('tasks', null, { root: true }); } }, ic('tasks'), '查看任务'),
+        h('button', { class: 'btn primary', disabled: !!openingGame, onclick: done }, '开始规划', ic('arrowR'))));
+    const scrollTop = before ? before.scrollTop : 0;
+    this.openScreen(card, openingGame ? null : done, openingGame ? 'brief-screen brief-opening' : 'brief-screen');
+    scroll.scrollTop = scrollTop;
   };
 
   // ======================== 经济知识：经营挑战的财政与债券（v2.3 改为图文分页；教程与操作说明中可回看；只说明，不实际发行） ========================

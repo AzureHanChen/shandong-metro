@@ -33,7 +33,7 @@
   const lp = function (p, label) { if (CM.loadProgress) CM.loadProgress(p, label); };
   Game.create = function (opts) { return drain(Game.createGen(opts, true)); };
   Game.restore = function (s) { return drain(Game.restoreGen(s, true)); };
-  Game.createGen = function* (opts, sync) {
+  Game.createGen = function* (opts, sync, showOpeningBrief) {
     const g = new Game();
     let complete=false;
     try {
@@ -67,7 +67,11 @@
       g.econ = new CM.Economy(g.mode, g.clock.y, g.clock.m);
       g.model.fare = g.econ.fare; g.model.crossFee = g.econ.cross;
       g.tasks = new CM.Tasks();
-      g.model.onSolveProgress = function (f) { lp(0.3 + (pre ? 0.08 : 0.62) * f, '计算居民出行'); };
+      g.model.onSolveProgress = function (f) {
+        lp(0.3 + (pre ? 0.08 : 0.62) * f, '计算居民出行');
+        // 第两轮结束后可先阅读简报，原求解流程继续跑完，随后才创建任务和开局基线。
+        if (f === 0.5 && showOpeningBrief && !pre && !opts.tutorial && !g.mapInit && D.briefing) showOpeningBrief(g);
+      };
       try { if (sync) g.model.solveNow(4); else yield* g.model.solveGen(4); } finally { g.model.onSolveProgress = null; }
       g.econ.startMonth(g.clock.y, g.clock.m);
       const e0 = D.events && D.events[0];
