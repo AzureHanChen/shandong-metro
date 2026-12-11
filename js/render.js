@@ -247,9 +247,9 @@
     const memory = Number(navigator.deviceMemory);
     const touch = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
     const base = CFG.perf.cacheMaxPx;
-    if (memory > 0 && memory <= 2) return Math.min(base, 8e6);
-    if (touch || (memory > 0 && memory <= 4)) return Math.min(base, 12e6);
-    return memory >= 8 ? Math.min(base * 2, 48e6) : base;
+    if (memory > 0 && memory <= 2) return Math.min(base, 12e6);
+    if (touch || (memory > 0 && memory <= 4)) return Math.min(base, 24e6);
+    return memory >= 8 ? Math.min(base * 1.5, 144e6) : base;
   };
   Renderer.prototype.adaptDetail = function (dt) {
     const d = this.detail, elapsed = Math.min(0.1, dt || 1 / 60);
@@ -400,8 +400,9 @@
     if (this.displayedLevel == null || !target) this.displayedLevel = target;
     this.stats.targetLevel = target;
     this.stats.lodPreparing = false;
-    if (target === this.displayedLevel) { this.stats.rasterLevel = target; return target; }
-    let ready = true;
+    if (target === this.displayedLevel) { this._lodWaitSince = 0; this.stats.rasterLevel = target; return target; }
+    if (this._lodTarget !== target) { this._lodTarget = target; this._lodWaitSince = performance.now(); }
+    let groundReady = true, isoTotal = 0, isoMissing = 0;
     const C = CHUNK_PX / target;
     const ci0 = Math.max(0, Math.floor(bounds.x0 / C)), ci1 = Math.min(Math.ceil(CFG.W / C) - 1, Math.floor(bounds.x1 / C));
     const cj0 = Math.max(0, Math.floor(bounds.y0 / C)), cj1 = Math.min(Math.ceil(CFG.H / C) - 1, Math.floor(bounds.y1 / C));
@@ -410,7 +411,7 @@
       const key = target + ':' + ci + ':' + cj, e = this.ground.get(key);
       if (e) e.used = this.frame; // Protect completed staging tiles until the atomic handover.
       if (!e || e.stale) {
-        ready = false;
+        groundReady = false;
         queue.push({ kind: 'g', key: key, lvl: target, ci: ci, cj: cj, d: Math.abs((ci + 0.5) * C - this.cam.cx) + Math.abs((cj + 0.5) * C - this.cam.cy) - 1 });
       }
     }
@@ -422,15 +423,20 @@
       for (let cj = y0; cj <= y1; cj++) for (let ci = x0; ci <= x1; ci++) {
         const key = 'i' + target + ':' + ci + ':' + cj, e = this.iso.get(key);
         if (!this.isoVisible(e, target, ci, cj, size)) continue;
+        isoTotal++;
         if (e) { e.used = this.frame; staged.push(e); }
         if (!e || e.stale) {
-          ready = false;
+          isoMissing++;
           queue.push({ kind: 'i', key: key, lvl: target, ci: ci, cj: cj, C: size, d: Math.abs((ci + 0.5) * size - this.cam.cx) + Math.abs((cj + 0.5) * size - this.cam.cy) - 1.5 });
         }
       }
     }
+    const waitMs = performance.now() - (this._lodWaitSince || performance.now());
+    // 地面高清瓦片就绪后，只要大部分可见建筑已就绪或等待超过 1.2s 就立即切换层级，绝不再被边缘零散建筑卡死在模糊缩略图
+    const ready = groundReady && (!buildings || isoMissing <= Math.max(4, Math.floor(isoTotal * 0.15)) || waitMs >= 1200);
     if (ready) {
       this.displayedLevel = target;
+      this._lodWaitSince = 0;
       for (const e of staged) e.born = this.time - 1;
     } else this.stats.lodPreparing = true;
     this.stats.rasterLevel = this.displayedLevel;
