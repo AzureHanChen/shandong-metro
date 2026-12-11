@@ -21,15 +21,15 @@ const OUT_DATA = path.join(ROOT, 'js', 'menubg-data.js');
 
 const DATA_ONLY = process.argv.includes('--data-only');
 
-// Load exact OpenStreetMap Jinan Metro 1-13 (incl. 2nd Ring closed loop) trajectories & stations
+// Load exact OpenStreetMap Jinan Metro 1/2/3/4/6/7/9 + official planned 1N/5/9W/Start-up Area E-W corridor
 const JINAN_LINES = JSON.parse(fs.readFileSync(path.join(ROOT, 'scripts', 'jinan-metro-osm.json'), 'utf-8'));
 
 // Representative landmark stations to show labels on the menu preview
 const FEATURED_LABELS = new Set([
   '济南西站', '济南站', '济南东站', '济泺路', '历山路', '洪家楼', '洪楼广场',
   '八涧堡', '龙奥大厦', '八一立交桥', '转山西路', '软件园', '黄河南岸', '王府庄', '腊山',
-  '大明湖', '奥体中心', '山东大学', '中央商务区', '华山', '华山北', '泉城广场', '大观园',
-  '千佛山', '汉峪金谷', '英雄山',
+  '大明湖', '奥体中心', '山东大学', '中央商务区', '华山', '华山北', '大观园',
+  '英雄山', '都市阳台', '鹊山', '桑梓店', '药山',
 ]);
 
 function smoothCatmull(pts, subdiv = 4) {
@@ -273,7 +273,7 @@ async function main() {
   const jsOut =
     "'use strict';\n" +
     "// 主菜单背景动画层的轨迹（济南地铁专题版）：由济南 3D 城景同一机位导出。\n" +
-    "// lines 为济南地铁 1/2/3/4/6（全线）/7/9 号线真实走廊及 5/10/11（二环闭环）/12/13 远景线网，roads 为济南主干道与快速路。\n" +
+    "// lines 为济南地铁 1（含北延）/2/3/4/6（全线）/7/9（含西延）号线及规划 5 号线、起步区黄河大道东西干线，roads 为济南主干道与快速路。\n" +
     "window.CM = window.CM || {};\n" +
     "CM.MENU_BG_DATA = " + JSON.stringify(projData) + ";\n";
   fs.writeFileSync(OUT_DATA, jsOut, 'utf-8');
