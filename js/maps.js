@@ -630,5 +630,14 @@
     if (src) img.src = src;
     return img;
   };
-  CM.useMap('jn');
+  // 启动阶段仅初始化默认地图的元数据与配置；完整地理数据（geo_jn.js）按需在开局/读档时由 CM.loadGeo 懒加载
+  if (CM.geoReady('jn')) {
+    CM.useMap('jn');
+  } else if (MAPS.jn) {
+    const m = MAPS.jn;
+    for (const k of Object.keys(CM.DATA)) delete CM.DATA[k];
+    Object.assign(CM.DATA, m.data);
+    CM.GEO = m.geo;
+    for (const k of CFG_KEYS) CFG[k] = k === 'START' ? Object.assign({}, m.cfg.START) : m.cfg[k];
+  }
 })(window.CM);
