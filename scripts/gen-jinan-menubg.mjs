@@ -24,12 +24,12 @@ const DATA_ONLY = process.argv.includes('--data-only');
 // Load exact OpenStreetMap Jinan Metro 1/2/3/4/6/7/9 + official planned 1N/5/9W/Start-up Area E-W corridor
 const JINAN_LINES = JSON.parse(fs.readFileSync(path.join(ROOT, 'scripts', 'jinan-metro-osm.json'), 'utf-8'));
 
-// Representative landmark stations to show labels on the menu preview
+// Only label key multi-line interchange stations on the menu preview
 const FEATURED_LABELS = new Set([
-  '济南西站', '济南站', '济南东站', '济泺路', '历山路', '解放桥', '洪家楼', '洪楼广场',
-  '八涧堡', '龙奥大厦', '八一立交桥', '转山西路', '软件园', '黄河南岸', '王府庄', '腊山',
-  '大明湖', '奥体中心', '山东大学', '中央商务区', '华山', '华山北', '大观园',
-  '英雄山', '都市阳台', '鹊山北', '桑梓店', '药山', '美里湖',
+  '济南西站', '美里湖', '桑梓店', '王府庄', '腊山',
+  '八一立交桥', '济南站', '济泺路', '鹊山北',
+  '历山路', '解放桥', '黄河南岸', '都市阳台',
+  '八涧堡', '中央商务区', '转山西路', '龙奥大厦', '济南东站',
 ]);
 
 function smoothCatmull(pts, subdiv = 4) {
@@ -259,7 +259,7 @@ async function main() {
             interchanges.push({ x: sp[0], y: sp[1], s: Math.max(18, Math.min(90, sPix)), cs });
           }
         }
-        if (featSet.has(nm) && !seenLabel.has(nm) && sp[0] >= 2500 && sp[0] <= 9500 && sp[1] >= 700 && sp[1] <= 9300) {
+        if (featSet.has(nm) && cs.length >= 2 && !seenLabel.has(nm) && sp[0] >= 2400 && sp[0] <= 9600 && sp[1] >= 650 && sp[1] <= 9350) {
           seenLabel.add(nm);
           labels.push({ n: nm, x: sp[0], y: sp[1], c: ln.c, cs });
         }

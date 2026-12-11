@@ -235,7 +235,7 @@
         const placed = [];
         for (const lb of D.labels) {
           // 保持视觉疏朗，过滤距离过近的相邻站名（例如洪家楼与洪楼广场只留其一）
-          if (placed.some(function (p) { return Math.hypot(p.x - lb.x, p.y - lb.y) < 520; })) continue;
+          if (placed.some(function (p) { return Math.hypot(p.x - lb.x, p.y - lb.y) < 360; })) continue;
           placed.push(lb);
           const tag = document.createElement('div');
           const cs = Array.isArray(lb.cs) && lb.cs.length ? lb.cs : [lb.c];
