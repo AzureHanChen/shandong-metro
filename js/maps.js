@@ -630,5 +630,16 @@
     if (src) img.src = src;
     return img;
   };
-  CM.useMap('jn');
+  // 返回主菜单或启动阶段：仅切换默认地图的元数据与配置，不强制同步载入完整 geo_jn.js
+  CM.resetDefaultMap = function () {
+    if (CM.geoReady('jn')) { CM.useMap('jn'); return; }
+    const m = MAPS.jn;
+    if (!m) return;
+    CM.mapId = null;
+    for (const k of Object.keys(CM.DATA)) delete CM.DATA[k];
+    Object.assign(CM.DATA, m.data);
+    CM.GEO = m.geo;
+    for (const k of CFG_KEYS) CFG[k] = k === 'START' ? Object.assign({}, m.cfg.START) : m.cfg[k];
+  };
+  CM.resetDefaultMap();
 })(window.CM);
