@@ -3529,7 +3529,7 @@
     if (!warming) this.warmUntil = 0;
     let budget;
     if (warming) budget = CFG.perf.warmBudgetMs;
-    else if (pending) budget = Math.max(2, Math.min(g.preview ? 4 : CFG.perf.sharpBudgetMs, 16 - (performance.now() - tStart)));
+    else if (pending) budget = g.preview ? 4 : CFG.perf.sharpBudgetMs;
     else {
       budget = this.detail.ema < 14 && !(this.cam.fly) ? Math.min(CFG.perf.prefetchMs, Math.max(0, 14 - (performance.now() - tStart))) : 0;
       if (budget > 0.5) this.prefetch(queue, lvl, { x0: wx0, y0: wy0, x1: wx1, y1: wy1 }, t >= 0.999 && cam.view === 1 && under < 0.99 && (congestion || this.layerFade < 0.99));
@@ -3558,8 +3558,12 @@
     const queueStart = performance.now();
     let n = 0;
     if (pool && this.groundJob) this.groundJob = null;
+    // 优先把地面块请求全部派发给后台瓦片线程，避免被主线程 iso 建筑块的帧预算 break 饿死
+    if (pool && pool.list && !g.jumping) {
+      for (const q of queue) if (q.kind === 'g') pool.request(q);
+    }
     for (const q of queue) {
-      if (pool && q.kind === 'g' && pool.list) { if (!g.jumping) pool.request(q); continue; }
+      if (pool && q.kind === 'g' && pool.list) continue;
       if (n > 0 && performance.now() - queueStart >= budget) break;
       const t1 = performance.now();
       if (q.kind === 'g') {
