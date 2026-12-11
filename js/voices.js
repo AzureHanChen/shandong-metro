@@ -119,15 +119,15 @@
     C.stations.forEach(function (s, i) { const st = g.net.stations[s.id]; if (st && st.built && ym - U.ymIndex(st.built[0], st.built[1]) <= 6 && C.serviced[i]) fresh.push(i); });
     fresh.sort(function (a, b) { return (sd ? sd.inn[b] : 0) - (sd ? sd.inn[a] : 0); });
     for (const i of fresh.slice(0, 3)) { const s = C.stations[i]; post('good', 'newst', fill(say(SAY.newst, hash(s.id) + ym), { s: s.name }), sd ? sd.inn[i] : 2000, { station: s.id }, ['新站'], s.name, null, ['newst', { s: s.name }], { s: s.name, flow: sd ? sd.inn[i] + sd.out[i] : 0, lines: lineNames(i) }); }
-    // 站外换乘：步行超过 250 m
+    // 自建换乘通道与口岸等较长的步行换乘
     const xs = acc.transfers.filter(function (t) { return t.a < t.b && t.m > 250; }).sort(function (a, b) { return b.m - a.m; });
-    for (const t of xs.slice(0, 2)) { const a = C.stations[t.a], b = C.stations[t.b], flow = sd ? sd.xfer[t.a] + sd.xfer[t.b] : 1000; post(hash(a.id) % 3 ? 'bad' : 'idea', 'xfer', fill(say(SAY.xfer, hash(a.id + b.id) + ym), { s: a.name, t: b.name, m: Math.round(t.m) }), flow + 800, { station: a.id }, ['换乘'], a.name, null, ['xfer', { s: a.name, t: b.name, m: Math.round(t.m) }], { s: a.name, t: b.name, m: Math.round(t.m), xf: flow }); }
+    for (const t of xs.slice(0, 2)) { const a = C.stations[t.a], b = C.stations[t.b], passage = t.link != null, flow = passage ? sd?.link?.[t.link] || 0 : sd ? sd.xfer[t.a] + sd.xfer[t.b] : 1000; if (!flow) continue; post(hash(a.id) % 3 ? 'bad' : 'idea', 'xfer', fill(passage ? '{s}到{t}的换乘通道约 {m} 米，走完还要等下一班车。' : say(SAY.xfer, hash(a.id + b.id) + ym), { s: a.name, t: b.name, m: Math.round(t.m) }), flow + 800, { station: a.id }, ['换乘'], a.name, null, ['xfer', { s: a.name, t: b.name, m: Math.round(t.m) }], { s: a.name, t: b.name, m: Math.round(t.m), xf: flow, passage }); }
     // 天地换乘（不同层站台）
     C.stations.forEach(function (s, i) { const lv = C.stLevels && C.stLevels[i]; if (lv && lv.length > 1 && sd && sd.xfer[i] > 3000 && out.filter(function (p) { return p.topic === 'xfer'; }).length < 3) post('bad', 'xfer', fill(say(SAY.level, hash(s.id) + ym), { s: s.name }), sd.xfer[i], { station: s.id }, ['换乘'], s.name, null, ['level'], { s: s.name, xf: sd.xfer[i], levels: true }); });
     // 车站高峰拥挤
     if (sd) {
       const crowd = [];
-      C.stations.forEach(function (s, i) { const r = (sd.peak[i] || 0) / CFG.metro.stationCap[s.size]; if (r > 0.9) crowd.push([i, r]); });
+      C.stations.forEach(function (s, i) { const r = CM.Model.stRatio(sd, i, C); if (r > 0.9) crowd.push([i, r]); });
       crowd.sort(function (a, b) { return b[1] - a[1]; });
       for (const c of crowd.slice(0, 2)) { const s = C.stations[c[0]]; post('bad', 'crowd', fill(say(SAY.crowd, hash(s.id) + ym), { s: s.name }), sd.inn[c[0]] + sd.out[c[0]], { station: s.id }, ['拥挤'], s.name, null, ['crowd', { s: s.name }], { s: s.name, peak: sd.peak[c[0]], cap: CFG.metro.stationCap[s.size], size: s.size }); }
     }
@@ -272,7 +272,7 @@
     switch (p.topic) {
       case 'cover': { const nr = M.near || {}; const v = { p: M.p || p.place, pop: ppl(M.pop || 0), st: nr.name || '', km: nr.km != null ? U.fmtNum(nr.km, 1) : '?' }; if (nr.name) add(RP.cover[0], v); add(RP.cover[1], v); add(RP.coverOff, v, true); break; }
       case 'newst': { const v = { s: M.s, flow: ppl(M.flow || 0), lines: (M.lines || []).join('、') }; add(RP.newst[0], v); if ((M.lines || []).length > 1) add(RP.newst[1], v); add(RP.newst[2], v); break; }
-      case 'xfer': if (M.levels) { const v = { s: M.s, xf: ppl(M.xf || 0) }; add(RP.level[0], v); add(RP.level[1], v); } else { const v = { s: M.s, t: M.t, m: M.m, min: Math.ceil((M.m || 0) / CFG.walk.mPerMin), xf: ppl(M.xf || 0) }; add(curY < 1965 ? RP.xferOld : RP.xfer[0], v); add(RP.xfer[1], v); add(RP.xferOff, v, true); } break;
+      case 'xfer': if (M.passage) { add('每天约 {xf}人次使用这条换乘通道。', { xf: ppl(M.xf || 0) }, true); } else if (M.levels) { const v = { s: M.s, xf: ppl(M.xf || 0) }; add(RP.level[0], v); add(RP.level[1], v); } else { const v = { s: M.s, t: M.t, m: M.m, min: Math.ceil((M.m || 0) / CFG.walk.mPerMin), xf: ppl(M.xf || 0) }; add(curY < 1965 ? RP.xferOld : RP.xfer[0], v); add(RP.xfer[1], v); add(RP.xferOff, v, true); } break;
       case 'crowd': if (M.l) { const v = { l: M.l, lf: pct(M.lf || 0), riders: ppl(M.riders || 0) }; add(RP.lineCrowd[0], v); add(RP.lineCrowd[1], v); add(RP.lineCrowd[2], v); } else { const v = { s: M.s, peak: U.fmtInt(M.peak || 0), cap: U.fmtInt(M.cap || 0), pct: pct((M.peak || 0) / Math.max(1, M.cap || 1)) }; add(RP.crowd[0], v); add(RP.crowd[1], v); add(RP.crowdOff, v, true); } break;
       case 'line': if (M.l) { const v = { l: M.l, riders: ppl(M.riders || 0), lf: pct(M.lf || 0) }; add(RP.lineGood[0], v); add(RP.lineGood[1], v); } else { const v = { share: pct(M.share || 0), add: ppl(Math.max(0, M.add || 0)) }; add(RP.impact[0], v); add(RP.impact[1], v); } break;
       case 'fare': { const v = { fu: M.fu || (M.f ? M.f + ' ' + CFG.money.unit : '') }; if (v.fu) add(RP.fare[0], v); add(RP.fare[1], v); add(RP.fare[2], v, true); break; }
@@ -282,7 +282,7 @@
     }
     // 路人闲聊插在第二条，有时回复的是楼上；约三分之一的帖子楼主接一句（官方说明保持在最后）
     const tk = CHAT[p.topic] ? p.topic : 'city', hs = hash('chat' + p.id), offi = out.length && out[out.length - 1].official ? out.pop() : null;
-    const prev = out.length ? out[0] : null, chat = eraList(CHAT[tk]); add(chat[hs % chat.length], {}, false, null, prev && hs % 2 ? prev.who.handle : null);
+    const prev = out.length ? out[0] : null, chat = M.passage ? ['第一次来还以为自己走错了。', '老人小孩走这一段真的累。'] : eraList(CHAT[tk]); add(chat[hs % chat.length], {}, false, null, prev && hs % 2 ? prev.who.handle : null);
     if (hs % 3 === 0 && OP[tk]) add(Array.isArray(OP[tk]) ? eraList(OP[tk])[0] : OP[tk], {}, false, p.who, out[out.length - 1].who.handle);
     if (offi) out.push(offi);
     return out;
@@ -595,7 +595,7 @@
       if (L.k === 'walk') { icon = h('span', { class: 'fk-walk', html: WALK }); title = L.to ? '步行到' + L.to + '站' : '步行到终点'; sub = Math.round(L.m) + ' 米'; }
       else if (L.k === 'wait') { icon = ic('clock', 15); title = '在' + L.st + '站候车'; sub = L.label; }
       else if (L.k === 'ride') { icon = ic('metro', 15); title = '乘坐 ' + L.label; sub = L.from + ' → ' + L.to + ' · ' + L.stops + ' 站'; }
-      else { icon = ic('route', 15); title = L.inSt ? '在' + L.st + '站换乘' : '从' + L.st + '站步行到' + L.to + '站换乘'; sub = L.inSt ? '站内通道' : Math.round(L.m || 0) + ' 米'; }
+      else { icon = ic('route', 15); title = L.inSt ? '在' + L.st + '站换乘' : L.passage ? '从' + L.st + '站经换乘通道到' + L.to + '站' : '从' + L.st + '站步行到' + L.to + '站换乘'; sub = L.inSt ? '站内通道' : Math.round(L.m || 0) + ' 米'; }
       return h('div', { class: 'nv-leg k-' + L.k, style: L.color ? { '--c': L.color } : null }, h('span', { class: 'nv-li' }, icon), h('div', { class: 'nv-lt' }, h('b', null, title), h('small', null, sub)), h('span', { class: 'nv-lm' }, fmtM(L.min) + ' 分钟'));
     };
     // 四种方式的对比：最快的标「最快」，chosen 为这位市民实际选的方式
@@ -670,6 +670,16 @@
       };
       return h('div', { class: 'fk-cmp' }, it('metro', P.metro && P.metro.min, !P.metro, !P.metro ? '坐不了' : null), it('bus', P.bus && P.bus.min, !P.bus), it('car', P.car && P.car.min, noCar || !P.car, noCar ? '没有车' : null), it('walk', P.walk.min, P.walk.min > 90, P.walk.min > 90 ? '太远' : null));
     };
+    // 他没选最快的那种时说明原因（与 folks.js choose 的取舍一致：地铁准点略偏好，开车要找车位、付油费，30 分钟以内能走到宁可走路）
+    const whyNotFastest = function (P, chosen, noCar) {
+      const can = [['metro', P.metro && P.metro.min], ['bus', P.bus && P.bus.min], ['car', !noCar && P.car && P.car.min], ['walk', P.walk.min <= 90 && P.walk.min]].filter(function (x) { return x[1] > 0; }).sort(function (a, b) { return a[1] - b[1]; });
+      const fast = can.length ? can[0][0] : null; if (!fast || fast === chosen) return '';
+      if (fast === 'walk') return '走路虽然最快，但要走半个小时以上，他嫌累，不走。';
+      if (fast === 'car') return '开车快一点，但要找车位、付油费和停车费，快不了多少时他不开车。';
+      if (chosen === 'walk') return '路程不远，走路不用等车、不花钱，快不了几分钟时他宁可走路。';
+      if (chosen === 'metro') return '地铁准点，只慢一点点时他还是坐地铁。';
+      return '';
+    };
     // 地铁各段的分钟：彩色分段条 + 图例
     const segLegend = function (m) {
       const parts = [['walk', '步行', m.walk], ['wait', '候车', m.wait], ['ride', '乘车', m.ride], ['xfer', '换乘', m.xfer]].filter(function (x) { return x[2] >= 0.5; });
@@ -688,7 +698,9 @@
         h('b', { class: 'vx-pn' }, c.nick), h('div', { class: 'vx-hd' }, c.handle),
         h('p', { class: 'vx-bio' }, '住在' + c.home.name + '，' + (c.kind === 'retiree' ? '常去' + c.dest.name : '在' + c.dest.name + FK.purpose(c)) + '。'),
         h('div', { class: 'fk-tags' }, h('span', null, c.role + ' · ' + FK.age(c, ym) + ' 岁'), h('span', null, FK.hasCar(c, g.clock.y) ? '家里有车' : '家里没有车'), h('span', null, ymText(c.since) + ' 起'))));
-      const P = J.ready(g) ? FK.plan(g, c) : null, cur = c.cur;
+      // 「每天的路」与「换一种走法」用同一份现算的结果（v3.9 玩家反馈：地铁明明更快，他却坐公交——以前选法取自上次结算）
+      const P = J.ready(g) ? FK.plan(g, c) : null, ch = P && FK.choose ? FK.choose(c, P, g.clock.y) : null;
+      const cur = ch ? Object.assign({}, c.cur, ch, { labels: ch.mode === 'metro' && P.metro ? P.metro.legs.filter(function (l) { return l.k === 'ride'; }).map(function (l) { return l.label; }) : [] }) : c.cur;
       const sec = h('section', { class: 'fk-sec' }, h('h4', null, '每天的路', h('small', null, J.PER[FK.perOf(c)][0] + ' · 单程')));
       if (P && cur) {
         const mode = cur.mode, route = tripRoute(P, mode), pd = pinDest(c), pins = [pinHome(c), pd];
@@ -704,6 +716,8 @@
         if (mode === 'metro' && P.metro) { sec.appendChild(segLegend(P.metro)); sec.appendChild(h('div', { class: 'nv-legs' }, P.metro.legs.map(legRow))); }
         sec.appendChild(h('h5', null, '换一种走法'));
         sec.appendChild(cmpRow(P, mode, !FK.hasCar(c, g.clock.y)));
+        const why = whyNotFastest(P, mode, !FK.hasCar(c, g.clock.y));
+        if (why) sec.appendChild(h('p', { class: 'fk-note' }, why));
         if (!P.metro && P.why) sec.appendChild(h('p', { class: 'fk-note' }, '坐地铁：' + P.why));
       } else sec.appendChild(h('div', { class: 'vx-empty' }, h('span', null, '交通数据正在更新，稍后再来看看。')));
       nodes.push(sec);

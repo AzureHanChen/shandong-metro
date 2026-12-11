@@ -141,7 +141,7 @@
     showMenuBg(false);
     CM.agents.reset();
     tools.tool = 'select'; tools.chain = null; tools.bends = []; tools.pointMode = ''; tools.lineChoice = 'new';
-    tools.newLineColor = null; tools.newLineSpeed = null; tools.clearMeasure();
+    tools.newLineColor = null; tools.newLineSpeed = null; tools.newLineSys = null; tools.stationMode = 'station'; tools.linkFrom = null; tools.linkWidth = 'std'; tools.platForm = null; tools.clearMeasure();
     tools.drag = tools.ptr = tools.cursor = tools.hover = tools.hint = tools.snapPt = tools.mouse = tools.portalHover = null;
     tools.lineLock = false; tools.keys.clear(); tools.keyMods = {};
     tools.resetTouches();
@@ -223,7 +223,6 @@
           if (!prev) CM.MenuBg.run(false);
           // 地图生成时并行启动需求线程，避免第一张需求表等线程冷启动。
           if (mapId !== 'tutorial') CM.DemandPool.ready();
-          if (job.releaseGeo) job.releaseGeo();
           job.gen = makeGen();
         }
         const t0 = performance.now();
@@ -232,7 +231,11 @@
           if (r.done) {
             job.gen = null;
             if (CM.CarPool && CM.CarPool.onReq === job.resume) CM.CarPool.onReq = null;
-            ui.finishLoading(function () { if (loading !== job) { if (r.value.model) r.value.model.retired = true; return; } end(); start(r.value, isNew); });
+            ui.finishLoading(function () {
+              if (loading !== job) { if (r.value.model) r.value.model.retired = true; return; }
+              const release = job.releaseGeo; job.releaseGeo = null; end();
+              try { start(r.value, isNew); } finally { release?.(); }
+            });
             return;
           }
           if (r.value === CM.SIM_WAIT) {
@@ -267,9 +270,12 @@
     const queue = function () { if (loading === job) job.timer = setTimeout(step, Math.max(60, (ui._zoomUntil || 0) - performance.now())); };
     CM.holdGeo(mapId).then(function () {
       if (loading !== job) { CM.unholdGeo(mapId); return; }
-      job.releaseGeo = function () { job.releaseGeo = null; CM.unholdGeo(mapId); };
+      job.releaseGeo = () => { job.releaseGeo = null; CM.unholdGeo(mapId); };
       queue();
-    }, function (error) { job.geoError = error; queue(); });
+    }, function (error) {
+      job.geoError = error;
+      queue();
+    });
   }
   // opts.map：地图（默认广州）；opts.tutorial：新手教程
   CM.newGame = function (opts) {
