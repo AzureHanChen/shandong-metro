@@ -4111,7 +4111,61 @@ input[type=range][disabled]::-webkit-slider-thumb { transform: none; box-shadow:
 #menubg { position: fixed; inset: 0; overflow: hidden; pointer-events: none; z-index: 1; opacity: 1; visibility: visible; transition: opacity .6s ease, visibility 0s; }
 #menubg.off { opacity: 0; visibility: hidden; transition: opacity .6s ease, visibility 0s linear .6s; }
 #menubg .mbg-cam { position: absolute; left: 50%; top: 50%; width: calc(max(100vw, 177.78vh) * 1.14); height: calc(max(56.25vw, 100vh) * 1.14); transform: translate(-50%, -50%); transform-origin: 64% 52%; animation: mbg-cam 72s ease-in-out infinite; will-change: transform; }
-#menubg i, #menubg .mbg-fx { position: absolute; inset: 0; width: 100%; height: 100%; }
+#menubg i, #menubg .mbg-fx, #menubg .mbg-labels { position: absolute; inset: 0; width: 100%; height: 100%; }
+#menubg .mbg-labels { pointer-events: none; overflow: hidden; }
+#menubg .mbg-st {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+}
+#menubg .mbg-st-t {
+  writing-mode: vertical-rl;
+  text-orientation: upright;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.16em;
+  color: rgba(15, 23, 42, 0.84);
+  padding: 4px 3px 3px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.68);
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.08);
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.9);
+  -webkit-font-smoothing: antialiased;
+}
+:root[data-theme="dark"] #menubg .mbg-st-t {
+  color: rgba(241, 245, 249, 0.92);
+  background: rgba(11, 17, 32, 0.72);
+  border-color: rgba(255, 255, 255, 0.14);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
+}
+#menubg .mbg-st-pin {
+  position: relative;
+  width: 1px;
+  height: 14px;
+  background: linear-gradient(to bottom, var(--st-c, #0ea5e9), rgba(148, 163, 184, 0.55));
+}
+#menubg .mbg-st-pin::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -3px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  transform: translateX(-50%);
+  background: #ffffff;
+  border: 2px solid var(--st-c, #0ea5e9);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+}
+:root[data-theme="dark"] #menubg .mbg-st-pin::after {
+  background: #0f172a;
+}
 #menubg i { background: center / 100% 100% no-repeat; }
 #menubg .mbg-l { background-image: url(../img/menu-bg-light.webp); }
 #menubg .mbg-d { background-image: url(../img/menu-bg-dark.webp); opacity: 0; transition: opacity .7s ease; }
