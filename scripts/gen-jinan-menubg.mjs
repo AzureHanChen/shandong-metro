@@ -19,73 +19,14 @@ const OUT_LIGHT = path.join(ROOT, 'img', 'menu-bg-light.webp');
 const OUT_DARK = path.join(ROOT, 'img', 'menu-bg-dark.webp');
 const OUT_DATA = path.join(ROOT, 'js', 'menubg-data.js');
 
-// Real Jinan Metro corridors (WGS-84 lat, lon) with official line colors & landmark station names
-// Each point: [lat, lon] or [lat, lon, '站名']
-const JINAN_LINES = [
-  // 1号线 (紫): 创新谷 -> 大学城 -> 玉符河 -> 王府庄 -> 大杨 -> 济南西站 -> 方特
-  {
-    c: '#8e44ad',
-    pts: [
-      [36.535, 116.808], [36.558, 116.819], [36.582, 116.836],
-      [36.606, 116.858], [36.628, 116.878, '王府庄'], [36.651, 116.889],
-      [36.6697, 116.8906, '济南西站'], [36.691, 116.890], [36.712, 116.889],
-    ],
-  },
-  // 2号线 (黄): 王府庄 -> 腊山 -> 济泺路 -> 历山路 -> 七里堡 -> 八涧堡 -> 凤凰路 -> 彭家庄
-  {
-    c: '#e6a817',
-    pts: [
-      [36.628, 116.878], [36.649, 116.912], [36.667, 116.935],
-      [36.683, 116.960], [36.690, 116.992, '济泺路'], [36.691, 117.015],
-      [36.692, 117.037, '历山路'], [36.693, 117.064], [36.695, 117.090],
-      [36.697, 117.116, '八涧堡'], [36.697, 117.148], [36.695, 117.195],
-      [36.690, 117.245],
-    ],
-  },
-  // 3号线 (蓝): 龙洞 -> 龙奥大厦 -> 奥体中心 -> 礼耕路 -> 八涧堡 -> 王舍人 -> 济南东站 -> 遥墙机场
-  {
-    c: '#0068b7',
-    pts: [
-      [36.607, 117.131], [36.624, 117.125], [36.640, 117.120, '龙奥大厦'],
-      [36.654, 117.118, '奥体中心'], [36.665, 117.117], [36.682, 117.116],
-      [36.697, 117.116], [36.715, 117.131], [36.727, 117.143],
-      [36.742, 117.152, '济南东站'], [36.774, 117.176], [36.814, 117.198],
-      [36.857, 117.216],
-    ],
-  },
-  // 4号线 (绿，经十路东西大动脉): 小高庄 -> 腊山 -> 市立五院 -> 省体育中心 -> 泉城公园 -> 千佛山 -> 燕山立交 -> 奥体中心 -> 唐冶 -> 彭家庄
-  {
-    c: '#009a44',
-    pts: [
-      [36.648, 116.862], [36.649, 116.912, '腊山'], [36.654, 116.952],
-      [36.653, 116.985], [36.651, 117.012], [36.650, 117.024, '泉城公园'],
-      [36.649, 117.041, '千佛山'], [36.651, 117.064], [36.652, 117.084],
-      [36.653, 117.105], [36.654, 117.118], [36.657, 117.148],
-      [36.664, 117.180], [36.676, 117.212], [36.690, 117.245],
-    ],
-  },
-  // 6号线 (青，串联济南西站-济南站-大明湖-CBD-软件园-济南东站)
-  {
-    c: '#00a0a8',
-    pts: [
-      [36.670, 116.855], [36.6697, 116.8906], [36.670, 116.940],
-      [36.6713, 116.9906, '济南站'], [36.678, 117.024, '大明湖'], [36.676, 117.058],
-      [36.670, 117.084], [36.664, 117.105, '绸带公园'], [36.665, 117.117],
-      [36.669, 117.141], [36.695, 117.152], [36.718, 117.153],
-      [36.742, 117.152],
-    ],
-  },
-  // 7号线 (红，南北跨黄河起步区): 凤凰南路 -> 历下广场 -> 绸带公园 -> 洪家楼 -> 历山北路 -> 华山北 -> 起步区
-  {
-    c: '#d9383a',
-    pts: [
-      [36.612, 117.105], [36.635, 117.105], [36.653, 117.105],
-      [36.664, 117.105], [36.678, 117.086], [36.688, 117.068, '洪家楼'],
-      [36.706, 117.054], [36.734, 117.058], [36.762, 117.056],
-      [36.795, 117.055],
-    ],
-  },
-];
+// Load exact OpenStreetMap Jinan Metro 1/2/3/4/6/7 trajectories & real stations
+const JINAN_LINES = JSON.parse(fs.readFileSync(path.join(ROOT, 'scripts', 'jinan-metro-osm.json'), 'utf-8'));
+
+// Representative landmark stations to show labels on the menu preview
+const FEATURED_LABELS = new Set([
+  '济南西站', '济南站', '济南站北', '济泺路', '历山路', '洪家楼', '洪楼广场',
+  '八涧堡', '龙奥大厦', '八一立交桥', '转山西路', '软件园', '黄河南岸', '王府庄', '腊山', '大明湖', '奥体中心',
+]);
 
 function smoothCatmull(pts, subdiv = 4) {
   if (pts.length < 3) return pts;
@@ -170,7 +111,7 @@ async function main() {
   await page.evaluate(() => {
     try { localStorage.setItem('cm1.theme', 'light'); } catch (e) {}
     document.documentElement.dataset.theme = 'light';
-    CM.newGame({ map: 'jn', mode: 'free', name: 'menubg', startYear: 2020, unlockAll: true });
+    CM.newGame({ map: 'jn', mode: 'free', name: 'menubg', startYear: 2025, unlockAll: true });
   });
   await page.waitForFunction(() => CM.game && CM.game.city && CM.R && CM.R.game === CM.game && !CM.game.loading, null, { timeout: 180000 });
 
@@ -229,13 +170,13 @@ async function main() {
 
   const preparedLines = JINAN_LINES.map((ln) => ({
     c: ln.c,
-    pts: smoothCatmull(ln.pts.map((p) => [p[0], p[1]]), 4),
-    stIdx: ln.pts.map((_, idx) => idx * 4),
-    labels: ln.pts.map((p, idx) => (p[2] ? [idx * 4, p[2]] : null)).filter(Boolean),
+    pts: ln.pts,
+    stops: ln.stops || [],
   }));
 
-  const projData = await page.evaluate((jinanLines) => {
+  const projData = await page.evaluate(({ jinanLines, featured }) => {
     const r = CM.R, G = CM.GEOS.jn, P = G.proj, city = CM.game.city;
+    const featSet = new Set(featured);
     r.computeTransform();
     const W = r.w, H = r.h;
     const llW = (lat, lon) => [(lon - P.lon0) * P.kx, (P.lat0 - lat) * P.ky];
@@ -245,23 +186,41 @@ async function main() {
     };
 
     const labels = [];
+    const seenLabel = new Set();
     const lines = jinanLines.map((ln) => {
       const p = [], w = [], st = [];
-      const lblMap = new Map(ln.labels);
+      const wxy = [];
       let acc = 0;
       for (let i = 0; i < ln.pts.length; i++) {
         const [wx, wy] = llW(ln.pts[i][0], ln.pts[i][1]);
-        if (i > 0) {
-          const [px, py] = llW(ln.pts[i - 1][0], ln.pts[i - 1][1]);
-          acc += Math.hypot(wx - px, wy - py);
-        }
+        wxy.push([wx, wy]);
+        if (i > 0) acc += Math.hypot(wx - wxy[i - 1][0], wy - wxy[i - 1][1]);
         const sp = proj(wx, wy);
         p.push(sp[0], sp[1]);
         w.push(Math.round(acc * 100));
-        if (ln.stIdx.includes(i)) st.push(Math.round(acc * 100));
-        if (lblMap.has(i) && sp[0] >= 2400 && sp[0] <= 9500 && sp[1] >= 700 && sp[1] <= 9300) {
-          labels.push({ n: lblMap.get(i), x: sp[0], y: sp[1], c: ln.c });
+      }
+      // Project real OSM stations onto the polyline arc distance
+      for (const [nm, lat, lon] of ln.stops) {
+        const [sx, sy] = llW(lat, lon);
+        let bestD = Infinity, bestW = 0;
+        for (let i = 0; i + 1 < wxy.length; i++) {
+          const [ax, ay] = wxy[i], [bx, by] = wxy[i + 1];
+          const dx = bx - ax, dy = by - ay, l2 = dx * dx + dy * dy;
+          const t = l2 > 1e-9 ? Math.max(0, Math.min(1, ((sx - ax) * dx + (sy - ay) * dy) / l2)) : 0;
+          const d = Math.hypot(sx - (ax + t * dx), sy - (ay + t * dy));
+          if (d < bestD) { bestD = d; bestW = w[i] + Math.round(t * (w[i + 1] - w[i])); }
         }
+        st.push(bestW);
+        const sp = proj(sx, sy);
+        if (featSet.has(nm) && !seenLabel.has(nm) && sp[0] >= 2500 && sp[0] <= 9500 && sp[1] >= 700 && sp[1] <= 9300) {
+          seenLabel.add(nm);
+          labels.push({ n: nm, x: sp[0], y: sp[1], c: ln.c });
+        }
+      }
+      if (!st.length) {
+        for (let k = 0; k <= 8; k++) st.push(Math.round((acc * 100 * k) / 8));
+      } else {
+        st.sort((a, b) => a - b);
       }
       return { p, w, c: ln.c, st };
     });
@@ -295,8 +254,8 @@ async function main() {
       if (!isBridge && totPts > 0 && wetPts / totPts > 0.25) continue;
       roads.push({ k: k >= 4 ? 4 : 3, p: spts, w: warr });
     }
-    return { v: 2, w: 3200, h: 1800, lines, labels, roads };
-  }, preparedLines);
+    return { v: 3, w: 3200, h: 1800, lines, labels, roads };
+  }, { jinanLines: preparedLines, featured: Array.from(FEATURED_LABELS) });
 
   console.log(`Projected ${projData.lines.length} Jinan Metro lines and ${projData.roads.length} roads`);
   projData.roads.sort((a, b) => (b.k - a.k) || (b.w[b.w.length - 1] - a.w[a.w.length - 1]));
