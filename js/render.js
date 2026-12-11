@@ -3534,8 +3534,9 @@
     const moving = camKey !== this._camKey; this._camKey = camKey;
     if (moving) this.movedAt = performance.now();
     this.interacting = performance.now() - (this.movedAt || -1e9) < 200;
-    if (moving) budget = Math.min(budget, CFG.perf.movingBudgetMs || 3);
-    if (!warming || moving) budget = Math.min(budget, Math.max(0, 14 - (performance.now() - (this.frameWorkStart || frameStart))));
+    if (moving) budget = Math.min(budget, CFG.perf.movingBudgetMs || 2);
+    // 镜头静止且仍有可见瓦片待绘制时，保证完整补块预算不被后台帧耗时挤占到 0ms，避免出现几十秒才清晰的情况
+    if (moving || !pending) budget = Math.min(budget, Math.max(0, 14 - (performance.now() - (this.frameWorkStart || frameStart))));
     if (this.isoJob) {
       const active = queue.find((q) => q.kind === 'i' && q.key === this.isoJob.key);
       if (!active || this.isoJob.version !== g.city.version) this.cancelIsoJob();

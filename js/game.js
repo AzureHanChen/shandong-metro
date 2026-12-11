@@ -453,6 +453,8 @@
       catch (error) { this.failSettlement(error); return; }
       if (this.pending) return;
     }
+    // 画面仍有大量可见地图瓦片待绘制时（如刚进游戏或大幅跳转视角），暂停后台交通求解，把 CPU 全力让给瓦片迅速清晰化
+    if (CM.R && CM.R.stats && CM.R.stats.pendingVisible > 4) { this._solveMs = 0; return; }
     const ts = performance.now();
     try { this.model.step(budget); }
     catch (error) {
