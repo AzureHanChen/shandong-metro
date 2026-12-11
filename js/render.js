@@ -1374,6 +1374,56 @@
     const rect = function (u0, v0, u1, v1, fill, stroke) { poly([T(u0, v0), T(u1, v0), T(u1, v1), T(u0, v1)], fill, stroke); };
     const ngon = function (cu, cv, r, n, rot, rv) { const o = []; for (let k = 0; k < n; k++) { const t = k / n * Math.PI * 2 + (rot || 0); o.push(T(cu + Math.cos(t) * r, cv + Math.sin(t) * (rv == null ? r : rv))); } return o; };
     const lawn = N ? '#1f3a28' : '#cfe4bf', plaza = N ? '#2c3340' : '#ece6da', bld = F.fill;
+    // 济南专属真实地标 2D 平面轮廓
+    switch (lm.style) {
+      case 'quanbiao':
+        rect(-hw, -hd, hw, hd, plaza, false);
+        poly(ngon(0, 0, 52, 24), N ? '#1f4a66' : '#8ec6e6');
+        poly(ngon(0, 0, 18, 16), '#0ea5e9', false);
+        return;
+      case 'longao':
+        rect(-hw, -hd, hw, hd, lawn, false);
+        rect(-hw * 0.88, -hd * 0.8, hw * 0.88, hd * 0.8, N ? '#4b5563' : '#e6e2d8');
+        rect(-hw * 0.56, -hd * 0.42, hw * 0.56, hd * 0.42, lawn, false);
+        return;
+      case 'donghexiliu':
+        rect(-hw, -hd, hw, hd, lawn, false);
+        // 西柳体育场
+        poly(ngon(-hw * 0.38, 0, 145, 32, 0, 120), N ? '#445060' : '#e8edf2');
+        poly(ngon(-hw * 0.38, 0, 96, 28, 0, 76), '#2f82c4', false);
+        poly(ngon(-hw * 0.38, 0, 76, 24, 0, 56), '#5ca854', false);
+        // 东荷三馆（荷花瓣造型）
+        for (const [du, dv, r] of [[hw * 0.34, -85, 68], [hw * 0.42, 48, 56], [hw * 0.16, 95, 52]]) {
+          poly(ngon(du, dv, r, 12), N ? '#4c596b' : '#f1f5f9');
+        }
+        return;
+      case 'qilusoft':
+        rect(-hw, -hd, hw, hd, lawn, false);
+        poly(ngon(0, 0, Math.min(hw, hd) * 0.88, 36), N ? '#475569' : '#dce4ec');
+        poly(ngon(0, 0, Math.min(hw, hd) * 0.62, 32), lawn, false);
+        poly(ngon(0, 0, Math.min(hw, hd) * 0.34, 24), N ? '#1d4460' : '#93c5e6', false);
+        return;
+      case 'sd_museum':
+        rect(-hw, -hd, hw, hd, plaza, false);
+        rect(-hw * 0.84, -hd * 0.78, hw * 0.84, hd * 0.78, N ? '#4b5563' : '#ebe6dc');
+        poly(ngon(0, 0, Math.min(hw, hd) * 0.42, 24), N ? '#3b6a94' : '#a8cbe6');
+        return;
+      case 'zhixin':
+        rect(-hw, -hd, hw, hd, lawn, false);
+        rect(-hw * 0.86, -hd * 0.34, hw * 0.86, hd * 0.34, N ? '#5e4342' : '#c89b8e');
+        rect(-hw * 0.32, -hd * 0.56, hw * 0.32, hd * 0.56, N ? '#6e4c49' : '#b87e70');
+        return;
+      case 'hongjialou':
+        rect(-hw, -hd, hw, hd, plaza, false);
+        rect(-26, -hd * 0.72, 26, hd * 0.65, N ? '#4b5260' : '#9ca3af');
+        rect(-28, hd * 0.35, -10, hd * 0.65, N ? '#5a6270' : '#7b8494');
+        rect(10, hd * 0.35, 28, hd * 0.65, N ? '#5a6270' : '#7b8494');
+        return;
+      case 'huashan':
+        poly(ngon(0, 0, Math.min(hw, hd) * 0.92, 18), N ? '#264430' : '#8db87c');
+        poly(ngon(0, 0, Math.min(hw, hd) * 0.52, 14), N ? '#34583c' : '#a6c78f', false);
+        return;
+    }
     switch (lm.kind) {
       case 'campus': ctx.globalAlpha = 0.35; rect(-hw, -hd, hw, hd, lawn, false); ctx.globalAlpha = 1; break; // 校园内建筑由街区生成，此处只铺草地底色
       case 'memorial': case 'hall':
@@ -1989,6 +2039,225 @@
     const depth = function (u, v) { return (u * ca - v * sa) + (u * sa + v * ca); };
     const ordered = function (parts) { parts.sort(function (a, b) { return depth(a[0], a[1]) - depth(b[0], b[1]); }); for (const p of parts) p[2](); };
     let campusFront = null;
+    // 济南专属真实 3D 建筑建模（泉标、龙奥大厦、东荷西柳、齐鲁软件园大圆环、山东博物馆、山大知新楼、洪家楼教堂、超然楼、华山、山东IFC、绿地中心）
+    switch (lm.style) {
+      case 'quanbiao': {
+        // 泉城广场·泉标：下沉喷泉圆池 + 标志性蓝绿扭转三股“泉”字雕塑 + 中央明珠
+        const baseC = N ? [56, 68, 86] : [232, 228, 218];
+        const poolC = N ? [28, 84, 120] : [116, 194, 232];
+        const cyan = N ? [28, 178, 224] : [18, 152, 198];
+        const cyanHi = N ? [74, 214, 248] : [56, 186, 228];
+        box(-hw * 0.9, -hd * 0.85, hw * 0.9, hd * 0.85, 0, 1.5, baseC, baseC);
+        frustumRings(ctx, pj, NG(0, 0, 48, 24), NG(0, 0, 46, 24), 1.5 * E, 4 * E, poolC, lm.x, lm.y, false);
+        frustumRings(ctx, pj, NG(0, 0, 20, 16), NG(0, 0, 15, 16), 4 * E, 8 * E, white, lm.x, lm.y, false);
+        const H = lm.h || 55;
+        // 三股向上扭转的“泉”字主钢架
+        for (let k = 0; k < 3; k++) {
+          const a0 = (k * 2 * Math.PI) / 3;
+          for (let q = 0; q < 6; q++) {
+            const t0 = q / 6, t1 = (q + 1) / 6;
+            const r0 = 13 * (1 - 0.55 * t0) + 3 * Math.sin(t0 * Math.PI);
+            const r1 = 13 * (1 - 0.55 * t1) + 3 * Math.sin(t1 * Math.PI);
+            const ang0 = a0 + t0 * 1.15, ang1 = a0 + t1 * 1.15;
+            line(Math.cos(ang0) * r0, Math.sin(ang0) * r0, 8 + t0 * (H - 10), Math.cos(ang1) * r1, Math.sin(ang1) * r1, 8 + t1 * (H - 10), k === 0 ? U.rgb(cyanHi) : U.rgb(cyan), Math.max(2.2, s * 0.16));
+          }
+        }
+        // 中央圆球明珠与顶冠
+        dot(0, 0, 8 + (H - 10) * 0.52, Math.max(3.2, s * 0.22), N ? '#7ee8ff' : '#38bdf8');
+        dot(0, 0, 8 + (H - 10) * 0.52, Math.max(1.8, s * 0.12), '#ffffff');
+        if (N) glowDot(0, 0, H, 3.5, 'rgba(56, 189, 248, 0.85)');
+        return;
+      }
+      case 'longao': {
+        // 龙奥大厦：东西超长“回”字形浅米白对称办公合院 + 中央绿地内庭 + 规则立面窗格
+        const H = lm.h || 62;
+        const wall = N ? [116, 122, 134] : [234, 229, 218];
+        const roof = N ? [94, 102, 118] : [214, 210, 200];
+        const court = N ? [34, 64, 46] : [164, 204, 148];
+        const ow = hw * 0.9, od = hd * 0.82, iw = hw * 0.54, id = hd * 0.42;
+        box(-ow, -od, ow, od, 0, 2, court, court);
+        ordered([
+          [0, -od, () => { box(-ow, -od, ow, -id, 2, H, wall, roof); lit(-ow + 10, -id, ow - 10, -id, 8, H - 6, 5, 14); }],
+          [-ow, 0, () => { box(-ow, -id, -iw, id, 2, H, wall, roof); }],
+          [ow, 0, () => { box(iw, -id, ow, id, 2, H, wall, roof); }],
+          [0, od, () => { box(-ow, id, ow, od, 2, H, wall, roof); box(-32, od - 6, 32, od + 10, 2, 18, glass, roof); lit(-ow + 10, od, ow - 10, od, 8, H - 6, 5, 16); }],
+        ]);
+        return;
+      }
+      case 'donghexiliu': {
+        // 济南奥体中心“东荷西柳”：西侧银白柳叶罩棚体育场 + 东侧三朵荷花穹顶体育馆群
+        const shell = N ? [118, 130, 148] : [238, 242, 247];
+        const shellDark = N ? [84, 96, 116] : [202, 212, 224];
+        const turf = N ? [36, 86, 52] : [102, 174, 92];
+        const track = N ? [44, 88, 136] : [76, 144, 208];
+        const sx = -hw * 0.36;
+        // 西柳体育场
+        const drawXiliu = () => {
+          frustumRings(ctx, pj, NG(sx, 0, 145, 28, 0, 118), NG(sx, 0, 152, 28, 0, 124), 0, 44 * E, shell, lm.x, lm.y, false);
+          frustumRings(ctx, pj, NG(sx, 0, 152, 28, 0, 124), NG(sx, 0, 108, 28, 0, 86), 44 * E, 56 * E, shellDark, lm.x, lm.y, false);
+          frustumRings(ctx, pj, NG(sx, 0, 102, 24, 0, 80), NG(sx, 0, 100, 24, 0, 78), 1 * E, 2.5 * E, track, lm.x, lm.y, false);
+          frustumRings(ctx, pj, NG(sx, 0, 78, 22, 0, 58), NG(sx, 0, 77, 22, 0, 57), 2.5 * E, 3.5 * E, turf, lm.x, lm.y, false);
+          if (N) glowDot(sx, 0, 58, 3, 'rgba(180,225,255,0.7)');
+        };
+        // 东荷三馆（体育馆、网球馆、游泳馆：花瓣形洁白穹顶）
+        const lotus = (u, v, r, h) => {
+          frustumRings(ctx, pj, NG(u, v, r, 12), NG(u, v, r * 1.06, 12), 0, h * 0.52 * E, shellDark, lm.x, lm.y, false);
+          frustumRings(ctx, pj, NG(u, v, r * 1.06, 12), NG(u, v, r * 0.58, 12), h * 0.52 * E, h * 0.88 * E, shell, lm.x, lm.y, false);
+          pyramidN(ctx, pj, NG(u, v, r * 0.58, 12), T(u, v)[0], T(u, v)[1], h * 0.88 * E, h * E, white);
+        };
+        ordered([
+          [sx, 0, drawXiliu],
+          [hw * 0.34, -85, () => lotus(hw * 0.34, -85, 68, 46)],
+          [hw * 0.42, 48, () => lotus(hw * 0.42, 48, 56, 38)],
+          [hw * 0.16, 95, () => lotus(hw * 0.16, 95, 52, 34)],
+        ]);
+        return;
+      }
+      case 'qilusoft': {
+        // 齐鲁软件园：标志性超大圆形环状办公楼 + 中央圆形湖泊绿地
+        const R0 = Math.min(hw, hd) * 0.88, R1 = R0 * 0.68, H = lm.h || 54;
+        const ringCol = N ? [94, 114, 140] : [220, 228, 238];
+        const roofCol = N ? [74, 90, 112] : [200, 212, 224];
+        const lakeCol = N ? [28, 68, 98] : [132, 194, 232];
+        const lawnCol = N ? [36, 68, 48] : [162, 202, 148];
+        frustumRings(ctx, pj, NG(0, 0, R1, 24), NG(0, 0, R1, 24), 0, 1.2 * E, lawnCol, lm.x, lm.y, false);
+        frustumRings(ctx, pj, NG(0, 0, R1 * 0.55, 20), NG(0, 0, R1 * 0.55, 20), 1.2 * E, 1.8 * E, lakeCol, lm.x, lm.y, false);
+        // 12 段弧形塔块围合成完整大圆环
+        const segs = 12, parts = [];
+        for (let k = 0; k < segs; k++) {
+          const a0 = (k / segs) * Math.PI * 2, a1 = ((k + 0.84) / segs) * Math.PI * 2, am = (a0 + a1) / 2;
+          const u = Math.cos(am) * (R0 + R1) * 0.5, v = Math.sin(am) * (R0 + R1) * 0.5;
+          parts.push([u, v, () => {
+            const poly4 = [
+              T(Math.cos(a0) * R1, Math.sin(a0) * R1),
+              T(Math.cos(a0) * R0, Math.sin(a0) * R0),
+              T(Math.cos(a1) * R0, Math.sin(a1) * R0),
+              T(Math.cos(a1) * R1, Math.sin(a1) * R1),
+            ];
+            frustumRings(ctx, pj, poly4, poly4, 0, H * E, k % 2 ? ringCol : roofCol, lm.x, lm.y, false);
+          }]);
+        }
+        ordered(parts);
+        return;
+      }
+      case 'sd_museum': {
+        // 山东博物馆：“天圆地方”浅米白石材方正主体 + 中央巨大银蓝玻璃穹顶
+        const H = lm.h || 42;
+        const bodyC = N ? [118, 120, 126] : [236, 232, 222];
+        const domeC = N ? [66, 118, 168] : [156, 202, 234];
+        const ow = hw * 0.84, od = hd * 0.78;
+        box(-ow, -od, ow, od, 0, H * 0.72, bodyC, white);
+        box(-ow * 0.88, -od * 0.88, ow * 0.88, od * 0.88, H * 0.72, H * 0.82, stone, white);
+        // 天圆穹顶（三段收分半球）
+        const rD = Math.min(ow, od) * 0.52;
+        frustumRings(ctx, pj, NG(0, 0, rD, 24), NG(0, 0, rD * 0.86, 24), H * 0.82 * E, H * 1.12 * E, domeC, lm.x, lm.y, false);
+        frustumRings(ctx, pj, NG(0, 0, rD * 0.86, 24), NG(0, 0, rD * 0.52, 24), H * 1.12 * E, H * 1.38 * E, U.shade(domeC, 1.08), lm.x, lm.y, false);
+        pyramidN(ctx, pj, NG(0, 0, rD * 0.52, 24), lm.x, lm.y, H * 1.38 * E, H * 1.52 * E, U.shade(domeC, 1.14));
+        lit(-ow + 12, od, ow - 12, od, 6, H * 0.65, 3, 10);
+        return;
+      }
+      case 'zhixin': {
+        // 山东大学·知新楼：庄重砖红+米白高耸主塔 + 两侧对称翼楼 + 顶部方冠
+        const H = lm.h || 128;
+        const brick = N ? [126, 74, 70] : [188, 116, 104];
+        const trim = N ? [144, 140, 136] : [236, 230, 220];
+        ordered([
+          [-hw * 0.55, 0, () => box(-hw * 0.86, -hd * 0.34, -hw * 0.28, hd * 0.34, 0, H * 0.44, brick, trim)],
+          [hw * 0.55, 0, () => box(hw * 0.28, -hd * 0.34, hw * 0.86, hd * 0.34, 0, H * 0.44, brick, trim)],
+          [0, 0, () => {
+            box(-hw * 0.34, -hd * 0.48, hw * 0.34, hd * 0.48, 0, H * 0.86, brick, trim);
+            box(-hw * 0.24, -hd * 0.36, hw * 0.24, hd * 0.36, H * 0.86, H * 0.96, trim, white);
+            hip(-hw * 0.22, -hd * 0.32, hw * 0.22, hd * 0.32, H * 0.96, H, brick);
+            lit(-hw * 0.3, hd * 0.48, hw * 0.3, hd * 0.48, 12, H * 0.8, 10, 6);
+          }],
+        ]);
+        return;
+      }
+      case 'hongjialou': {
+        // 洪家楼天主教堂：青灰石砌哥特式双尖塔 + 十字架 + 纵深红褐斜顶中殿
+        const H = lm.h || 64;
+        const grey = N ? [94, 100, 112] : [168, 174, 184];
+        const roofC = N ? [104, 62, 54] : [156, 86, 72];
+        const spireC = N ? [74, 82, 96] : [126, 134, 146];
+        ordered([
+          [0, -18, () => {
+            box(-26, -hd * 0.72, 26, hd * 0.36, 0, H * 0.42, grey, roofC);
+            gable(-26, -hd * 0.72, 26, hd * 0.36, H * 0.42, H * 0.58, roofC);
+          }],
+          [-18, hd * 0.48, () => {
+            box(-28, hd * 0.32, -8, hd * 0.64, 0, H * 0.68, grey, spireC);
+            pyramidN(ctx, pj, Rc(-28, hd * 0.32, -8, hd * 0.64), T(-18, hd * 0.48)[0], T(-18, hd * 0.48)[1], H * 0.68 * E, H * E, spireC);
+            line(-18, hd * 0.48, H, -18, hd * 0.48, H + 6, '#e2e8f0', 1.2);
+          }],
+          [18, hd * 0.48, () => {
+            box(8, hd * 0.32, 28, hd * 0.64, 0, H * 0.68, grey, spireC);
+            pyramidN(ctx, pj, Rc(8, hd * 0.32, 28, hd * 0.64), T(18, hd * 0.48)[0], T(18, hd * 0.48)[1], H * 0.68 * E, H * E, spireC);
+            line(18, hd * 0.48, H, 18, hd * 0.48, H + 6, '#e2e8f0', 1.2);
+          }],
+        ]);
+        return;
+      }
+      case 'chaoran': {
+        // 大明湖·超然楼：青石高台基 + 七层重檐铜瓦飞檐 + 夜间通体暖金亮灯
+        const H = lm.h || 56;
+        const baseC = N ? [88, 92, 100] : [188, 186, 180];
+        const wallC = N ? [196, 146, 72] : [156, 76, 54];
+        const eaveC = N ? [228, 178, 86] : [118, 98, 76];
+        box(-46, -34, 46, 34, 0, 8, baseC, baseC);
+        let h0 = 8;
+        for (let f = 0; f < 7; f++) {
+          const w = 36 - f * 2.2, d = 26 - f * 1.6, fh = (H - 14) / 7;
+          box(-w, -d, w, d, h0, h0 + fh * 0.72, wallC, eaveC);
+          eaveR(-w, -d, w, d, 3.2, h0 + fh * 0.62, h0 + fh, eaveC);
+          h0 += fh;
+        }
+        hip(-20, -14, 20, 14, h0, H + 4, eaveC);
+        if (N) glowDot(0, 0, H * 0.6, 4.5, 'rgba(255, 204, 92, 0.78)');
+        return;
+      }
+      case 'huashan': {
+        // 华山（华不注山）：平地拔起的尖锥孤峰 + 山麓红墙灰瓦华阳宫
+        const H = lm.h || 140;
+        const m1 = N ? [36, 62, 46] : [118, 158, 102];
+        const m2 = N ? [48, 76, 56] : [142, 178, 122];
+        const rock = N ? [72, 84, 78] : [158, 168, 148];
+        const R = Math.min(hw, hd) * 0.92;
+        frustumRings(ctx, pj, NG(0, 0, R, 14), NG(0, 0, R * 0.56, 14), 0, H * 0.45 * E, m1, lm.x, lm.y, false);
+        frustumRings(ctx, pj, NG(0, 0, R * 0.56, 14), NG(0, 0, R * 0.24, 12), H * 0.45 * E, H * 0.82 * E, m2, lm.x, lm.y, false);
+        pyramidN(ctx, pj, NG(0, 0, R * 0.24, 12), lm.x, lm.y, H * 0.82 * E, H * E, rock);
+        // 山麓华阳宫
+        box(-26, R * 0.52, 26, R * 0.78, 0, 14, N ? [120, 62, 54] : [178, 86, 68], N ? [72, 76, 84] : [118, 122, 128]);
+        return;
+      }
+      case 'sd_ifc': {
+        // 济南CBD 山东国际金融中心（428m，“山”）：渐进退台斜顶山峰造型
+        const H = lm.h || 428, kh = H / 428;
+        const col = N ? [66, 98, 138] : [168, 200, 226];
+        const colHi = N ? [94, 134, 178] : [196, 220, 238];
+        box(-46, -42, 46, 42, 0, 28 * kh, N ? [78, 88, 106] : [214, 218, 224]);
+        // 阶梯收分山峰主体（东西两肩逐级退台，形成泰山峰峦剪影）
+        box(-34, -30, 34, 30, 28 * kh, 210 * kh, col, colHi);
+        box(-30, -27, 22, 27, 210 * kh, 305 * kh, colHi, colHi);
+        box(-24, -24, 12, 24, 305 * kh, 375 * kh, col, colHi);
+        frustumRings(ctx, pj, Rc(-22, -20, 6, 20), Rc(-14, -12, -2, 12), 375 * kh * E, H * E, colHi, lm.x, lm.y, false);
+        if (N) { dot(-8, 0, H, 2.2, '#ff4d4d'); glowLine(-22, 20, 375 * kh, -8, 12, H, 'rgba(136,212,255,0.85)', 1.6); }
+        return;
+      }
+      case 'lvdi': {
+        // 济南绿地中心（303m）：圆角三角形优雅收分玻璃塔 + 顶部特征斜冠
+        const H = lm.h || 303, kh = H / 303;
+        const col = N ? [64, 96, 134] : [164, 198, 224];
+        const tri = (sc) => { const o = []; for (let k = 0; k < 15; k++) { const a = (k / 15) * Math.PI * 2; const r = 34 * sc * (1 + 0.14 * Math.cos(3 * a)); o.push(T(Math.cos(a) * r, Math.sin(a) * r)); } return o; };
+        box(-46, -42, 46, 42, 0, 22 * kh, N ? [78, 86, 102] : [214, 216, 220]);
+        for (let k = 0; k < 6; k++) {
+          const t0 = k / 6, t1 = (k + 1) / 6;
+          frustumRings(ctx, pj, tri(1 - 0.34 * t0), tri(1 - 0.34 * t1), (22 + t0 * 258) * kh * E, (22 + t1 * 258) * kh * E, k % 2 ? col : U.shade(col, 1.06), lm.x, lm.y, k < 5);
+        }
+        frustumRings(ctx, pj, tri(0.66), tri(0.42), 280 * kh * E, H * E, U.shade(col, 1.12), lm.x, lm.y, false);
+        if (N) dot(0, 0, H, 2, '#ff4d4d');
+        return;
+      }
+    }
     switch (kind) {
       case 'hospital': {
         box(-hw, -hd * .48, hw, hd * .6, 0, lm.h || 34, stone, white);
