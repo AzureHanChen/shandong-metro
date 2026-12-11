@@ -13,7 +13,7 @@
     for (let i = 0; i < n; i++) { x[i] = o.p[2 * i] / 1e4; y[i] = o.p[2 * i + 1] / 1e4; w[i] = o.w[i] / 100; }
     return { x: x, y: y, w: w, n: n, L: w[n - 1] };
   };
-  const lines = D.lines.map(function (l) { const o = dec(l); o.c = l.c; o.plan = !!l.plan; o.st = l.st.map(function (v) { return v / 100; }); return o; });
+  const lines = D.lines.map(function (l) { const o = dec(l); o.c = l.c; o.loop = !!l.loop; o.st = l.st.map(function (v) { return v / 100; }); return o; });
   const roads = D.roads.map(function (r) { const o = dec(r); o.k = r.k; return o; }).filter(function (r) { return r.L > 1; });
   // 沿线位置：世界距离 d → 画面坐标（0–1）、走向与每格对应的画面长度（近大远小）
   const at = function (P, d, o) {
@@ -29,7 +29,6 @@
   // ---------- 列车：站间平滑加减速，停站后开往下一站，到终点折返 ----------
   const trains = [];
   lines.forEach(function (P, li) {
-    if (P.plan) return;
     const n = Math.max(2, Math.round(P.L / TRAIN_GAP));
     for (const dir of [1, -1]) for (let k = 0; k < n; k++) {
       const u = (k + (dir > 0 ? 0 : 0.5) + rnd() * 0.3) / n, d0 = u * P.L;
@@ -42,8 +41,11 @@
   const stepTrain = function (T, dt) {
     const st = T.P.st;
     if (T.dwell > 0) { T.dwell -= dt; return; }
-    const j = T.i + T.dir;
-    if (j < 0 || j >= st.length) { T.dir = -T.dir; T.dwell = TRAIN_DWELL * 1.5; return; }
+    let j = T.i + T.dir;
+    if (j < 0 || j >= st.length) {
+      if (T.P.loop) { T.i = j < 0 ? st.length - 1 : 0; T.t = 0; return; }
+      T.dir = -T.dir; T.dwell = TRAIN_DWELL * 1.5; return;
+    }
     T.t += dt;
     const dur = segTime(Math.abs(st[j] - st[T.i]));
     if (T.t >= dur) { T.i = j; T.t = 0; T.dwell = TRAIN_DWELL; }
@@ -107,31 +109,6 @@
     const c = document.createElement('canvas'); c.width = W; c.height = H;
     const g = c.getContext('2d'), N = dark(); g.lineCap = 'round'; g.lineJoin = 'round';
     for (const pass of [0, 1]) for (const P of lines) {
-      if (P.plan) {
-        g.lineCap = 'butt';
-        g.beginPath();
-        for (let i = 0; i < P.n; i++) {
-          if (i === 0) g.moveTo(P.x[i] * W, P.y[i] * H);
-          else g.lineTo(P.x[i] * W, P.y[i] * H);
-        }
-        const mid = P.n >> 1;
-        const dw0 = P.w[Math.min(P.n - 1, mid + 1)] - P.w[mid] || 1e-6;
-        const s0 = Math.hypot((P.x[Math.min(P.n - 1, mid + 1)] - P.x[mid]) * D.w, (P.y[Math.min(P.n - 1, mid + 1)] - P.y[mid]) * D.h) / dw0 * sc;
-        g.setLineDash([Math.max(5, s0 * 0.24), Math.max(4, s0 * 0.18)]);
-        if (pass === 0) {
-          g.strokeStyle = N ? 'rgba(10,16,28,0.45)' : 'rgba(255,255,255,0.78)';
-          g.lineWidth = Math.max(1.4, s0 * 0.14);
-        } else {
-          g.strokeStyle = P.c;
-          g.globalAlpha = N ? 0.68 : 0.72;
-          g.lineWidth = Math.max(1, s0 * 0.075);
-        }
-        g.stroke();
-        g.setLineDash([]);
-        g.globalAlpha = 1;
-        continue;
-      }
-      g.lineCap = 'round';
       for (let i = 0; i + 1 < P.n; i++) {
         const dw = P.w[i + 1] - P.w[i] || 1e-6, s = Math.hypot((P.x[i + 1] - P.x[i]) * D.w, (P.y[i + 1] - P.y[i]) * D.h) / dw * sc;
         g.beginPath(); g.moveTo(P.x[i] * W, P.y[i] * H); g.lineTo(P.x[i + 1] * W, P.y[i + 1] * H);
@@ -141,14 +118,9 @@
       }
     }
     for (const P of lines) for (const d of P.st) {
-      at(P, d, P0); const r = Math.max(1.4, P0.s * sc * (P.plan ? 0.068 : 0.085));
+      at(P, d, P0); const r = Math.max(1.6, P0.s * sc * 0.085);
       g.beginPath(); g.arc(P0.x * W, P0.y * H, r, 0, Math.PI * 2);
-      g.globalAlpha = P.plan ? 0.78 : 1;
-      g.fillStyle = N ? '#162133' : '#ffffff'; g.fill();
-      g.lineWidth = Math.max(1, r * 0.45);
-      g.strokeStyle = P.plan ? P.c : (N ? P.c : '#3b4656');
-      g.stroke();
-      g.globalAlpha = 1;
+      g.fillStyle = N ? '#162133' : '#ffffff'; g.fill(); g.lineWidth = Math.max(1, r * 0.45); g.strokeStyle = N ? P.c : '#3b4656'; g.stroke();
     }
     return c;
   };
