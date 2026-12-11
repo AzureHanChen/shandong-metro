@@ -1374,18 +1374,18 @@
     const rect = function (u0, v0, u1, v1, fill, stroke) { poly([T(u0, v0), T(u1, v0), T(u1, v1), T(u0, v1)], fill, stroke); };
     const ngon = function (cu, cv, r, n, rot, rv) { const o = []; for (let k = 0; k < n; k++) { const t = k / n * Math.PI * 2 + (rot || 0); o.push(T(cu + Math.cos(t) * r, cv + Math.sin(t) * (rv == null ? r : rv))); } return o; };
     const lawn = N ? '#1f3a28' : '#cfe4bf', plaza = N ? '#2c3340' : '#ece6da', bld = F.fill;
-    // 济南专属真实地标 2D 平面轮廓
+    // 济南专属真实地标 2D 平面轮廓（必须 ctx.restore() 匹配 1371 行的 ctx.save()，否则会破坏地面瓦片的画布状态栈！）
     switch (lm.style) {
       case 'quanbiao':
         rect(-hw, -hd, hw, hd, plaza, false);
         poly(ngon(0, 0, 38, 24), N ? '#1f4a66' : '#a8d4eb');
         poly(ngon(0, 0, 14, 16), N ? '#3b4a5e' : '#e6e2d8', false);
-        return;
+        ctx.restore(); return;
       case 'longao':
         rect(-hw, -hd, hw, hd, lawn, false);
         rect(-hw * 0.88, -hd * 0.8, hw * 0.88, hd * 0.8, N ? '#4b5563' : '#e6e2d8');
         rect(-hw * 0.56, -hd * 0.42, hw * 0.56, hd * 0.42, lawn, false);
-        return;
+        ctx.restore(); return;
       case 'donghexiliu':
         rect(-hw, -hd, hw, hd, lawn, false);
         // 西柳体育场
@@ -1396,29 +1396,29 @@
         for (const [du, dv, r] of [[hw * 0.34, -85, 68], [hw * 0.42, 48, 56], [hw * 0.16, 95, 52]]) {
           poly(ngon(du, dv, r, 12), N ? '#4c596b' : '#f1f5f9');
         }
-        return;
+        ctx.restore(); return;
       case 'qilusoft':
         rect(-hw, -hd, hw, hd, lawn, false);
         poly(ngon(0, 0, Math.min(hw, hd) * 0.88, 36), N ? '#475569' : '#dce4ec');
         poly(ngon(0, 0, Math.min(hw, hd) * 0.62, 32), lawn, false);
         poly(ngon(0, 0, Math.min(hw, hd) * 0.34, 24), N ? '#1d4460' : '#93c5e6', false);
-        return;
+        ctx.restore(); return;
       case 'sd_museum':
         rect(-hw, -hd, hw, hd, plaza, false);
         rect(-hw * 0.84, -hd * 0.78, hw * 0.84, hd * 0.78, N ? '#4b5563' : '#ebe6dc');
         poly(ngon(0, 0, Math.min(hw, hd) * 0.42, 24), N ? '#3b6a94' : '#a8cbe6');
-        return;
+        ctx.restore(); return;
       case 'zhixin':
         rect(-hw, -hd, hw, hd, lawn, false);
         rect(-hw * 0.86, -hd * 0.34, hw * 0.86, hd * 0.34, N ? '#5e4342' : '#c89b8e');
         rect(-hw * 0.32, -hd * 0.56, hw * 0.32, hd * 0.56, N ? '#6e4c49' : '#b87e70');
-        return;
+        ctx.restore(); return;
       case 'hongjialou':
         rect(-hw, -hd, hw, hd, plaza, false);
         rect(-26, -hd * 0.72, 26, hd * 0.65, N ? '#4b5260' : '#9ca3af');
         rect(-28, hd * 0.35, -10, hd * 0.65, N ? '#5a6270' : '#7b8494');
         rect(10, hd * 0.35, 28, hd * 0.65, N ? '#5a6270' : '#7b8494');
-        return;
+        ctx.restore(); return;
     }
     switch (lm.kind) {
       case 'campus': ctx.globalAlpha = 0.35; rect(-hw, -hd, hw, hd, lawn, false); ctx.globalAlpha = 1; break; // 校园内建筑由街区生成，此处只铺草地底色
