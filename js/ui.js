@@ -2638,6 +2638,8 @@
       sc.appendChild(card);
     }
     if (!/\bld-screen\b/.test(cls || '')) { this._ld = null; this.stageBg(null); }
+    // 仅停留在开始界面时运行 3D 菜单背景动画；切入选图页或弹窗时自动暂停，彻底消除切屏卡顿
+    if (CM.MenuBg && CM.MenuBg.setPaused) CM.MenuBg.setPaused(!/\bstart\b/.test(cls || ''));
     this.screenEsc = onEsc || null;
   };
   UI.prototype.closeScreen = function () { this.closeScreenDialogs(); if (this._keyCap) this._keyCap(); this._ld = null; this.screen.className = 'hidden'; this.screenEsc = null; this.screenRefresh = null; this.stageBg(null); };

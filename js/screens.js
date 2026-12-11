@@ -125,27 +125,33 @@
       !storageOk ? h('div', { class: 'callout bad', style: { marginTop: '14px' } }, ic('error'), h('div', { class: 'ct' }, '当前浏览器禁止本地存储，进度将无法自动保存。')) : null,
       h('div', { class: 'start-foot-card' },
         h('div', { class: 'sf-row' },
-          h('a', { href: 'https://www.kirai.cn/', target: '_blank', rel: 'noopener' }, 'AzureHanChen · kirai.cn'),
+          h('a', { class: 'sf-brand', href: 'https://kirai.cn/', rel: 'noopener' }, '© AzureHanChen · kirai.cn'),
           h('span', { class: 'sf-sep' }, '·'),
-          h('a', { href: 'https://github.com/AzureHanChen/shandong-metro', target: '_blank', rel: 'noopener' }, 'GitHub 开源'),
+          h('button', { class: 'sf-link', onclick: function () { self.showAboutMod(function () { self.showStart(); }); } }, '关于与版权许可'),
           h('span', { class: 'sf-sep' }, '·'),
-          h('button', { class: 'sf-link', onclick: function () { self.showAboutMod(function () { self.showStart(); }); } }, '关于与许可')),
+          h('a', { href: 'https://beian.miit.gov.cn/', target: '_blank', rel: 'noopener noreferrer' }, '鲁ICP备2024101462号-3')),
         h('div', { class: 'sf-sub' },
-          '基于 ', h('a', { href: 'https://github.com/VinsonFung/city-and-metro', target: '_blank', rel: 'noopener' }, 'VinsonFung'), ' 非商业改编',
-          ' · ', h('a', { href: 'https://www.aliyun.com/product/esa', target: '_blank', rel: 'noopener' }, '阿里云 ESA 驱动'),
-          ' · ', h('a', { href: 'https://www.openstreetmap.org/copyright', target: '_blank', rel: 'noopener' }, '© OSM'),
-          ' · v' + CFG.GAME_VERSION)));
-    // 右上角：公告、官方社区和主题共用按钮样式；外链保留当前游戏页面。
+          '非官方非商业改版 · 基于 ',
+          h('a', { href: 'https://github.com/VinsonFung/city-and-metro', target: '_blank', rel: 'noopener noreferrer' }, 'VinsonFung《城市与地铁》'),
+          ' · ',
+          h('a', { href: 'https://www.openstreetmap.org/copyright', target: '_blank', rel: 'noopener noreferrer' }, '© OSM (ODbL)'),
+          ' · ',
+          h('a', { href: 'https://www.aliyun.com/product/esa', target: '_blank', rel: 'noopener noreferrer' }, '阿里云 ESA'),
+          ' · V' + CFG.GAME_VERSION)));
+    // 左上角：接入 kirai.cn 主站品牌导航胶囊（与全站 kirai.cn / <子站> 规范一致）
+    const brand = h('div', { class: 'start-brand' },
+      h('a', { class: 'kirai-pill', href: 'https://kirai.cn/', 'data-tip': '返回 kirai.cn 主站', 'aria-label': '返回 kirai.cn 主站' },
+        h('span', { class: 'kp-dot', 'aria-hidden': 'true' }),
+        h('b', null, 'kirai.cn'),
+        h('span', { class: 'kp-slash', 'aria-hidden': 'true' }, '/'),
+        h('span', { class: 'kp-sub' }, '地铁规划')));
+    // 右上角：更新公告、开源仓库、关于许可与深浅主题切换
     const news = h('button', { class: 'corner-btn' + (newsSeen() ? '' : ' dot'), 'data-tip': '更新公告', 'aria-label': '更新公告', onclick: function () { self.showNews(function () { self.showStart(); }); } }, ic('megaphone'));
-    const social = function (icon, label, href) {
-      return h('a', { class: 'corner-btn', href: href, target: '_blank', rel: 'noopener noreferrer', 'data-tip': label, 'aria-label': label }, ic(icon, null, icon === 'xiaohongshu' ? 'brand-wordmark' : ''));
-    };
+    const repo = h('a', { class: 'corner-btn', href: 'https://github.com/AzureHanChen/shandong-metro', target: '_blank', rel: 'noopener noreferrer', 'data-tip': 'GitHub 开源仓库', 'aria-label': 'GitHub 开源仓库' }, ic('book'));
+    const aboutBtn = h('button', { class: 'corner-btn', 'data-tip': '关于与版权许可', 'aria-label': '关于与版权许可', onclick: function () { self.showAboutMod(function () { self.showStart(); }); } }, ic('info'));
     this.startTheme = h('button', { class: 'corner-btn', 'aria-label': '切换深浅模式', onclick: function () { self.toggleTheme(); } });
-    const corner = h('div', { class: 'start-corner' }, news,
-      social('bilibili', '游戏官方 B站', 'https://b23.tv/H18TUXD'),
-      social('xiaohongshu', '游戏官方小红书', 'https://xhslink.cn/o/5eRdolGBwyK'),
-      social('douyin', '游戏官方抖音', 'https://v.douyin.com/XdxVSS5NHK8/'), this.startTheme);
-    this.openScreen(h('div', { class: 'start-root' }, wrap, corner), null, 'start' + (calm ? ' calm' : ''), tr || null);
+    const corner = h('div', { class: 'start-corner' }, news, repo, aboutBtn, this.startTheme);
+    this.openScreen(h('div', { class: 'start-root' }, brand, wrap, corner), null, 'start' + (calm ? ' calm' : ''), tr || null);
     this.renderThemeBtns();
   };
 
@@ -506,23 +512,49 @@
     this.openScreen(card, close);
   };
 
-  // ======================== 山东版关于与许可 ========================
+  // ======================== 山东版关于与版权许可 ========================
   UI.prototype.showAboutMod = function (onBack) {
     const self = this;
     const close = function () { if (onBack) onBack(); else self.closeScreen(); };
+    const reopen = function () { self.showAboutMod(onBack); };
     const card = h('div', { class: 'card news' },
       h('div', { class: 'card-head' },
         h('span', { class: 'badge b-teal' }, ic('info')),
         h('div', { class: 'grow' },
-          h('h2', null, '山东七市专题版 · 关于与许可'),
-          h('div', { class: 'tiny muted' }, '非官方开源二改 · 仅限非商业使用')),
+          h('h2', null, '关于与版权许可'),
+          h('div', { class: 'tiny muted' }, '山东七市专题版 · 非官方开源二改 · 严禁商业使用')),
         h('button', { class: 'iconbtn', 'data-tip': '关闭', 'data-key': 'Esc', onclick: close }, ic('close'))),
       h('div', { class: 'about-mod-body' },
-        h('p', null, '收录济南、青岛、烟台、淄博、临沂、潍坊、济宁七座山东真实城市（50–66 km 都市圈与真实行政区划，涵盖 2000–2040 历史演进与规划展望）。首页动态背景取材自济南城景与济南地铁 1/2/3/4/6/7 号线走廊。'),
-        h('ul', { class: 'news-b' },
-          h('li', null, h('b', null, '改编与维护：'), h('a', { href: 'https://www.kirai.cn/', target: '_blank', rel: 'noopener' }, 'AzureHanChen · kirai.cn'), '（', h('a', { href: 'https://github.com/AzureHanChen/shandong-metro', target: '_blank', rel: 'noopener' }, 'GitHub 开源仓库'), '）'),
-          h('li', null, h('b', null, '原版项目：'), '基于 ', h('a', { href: 'https://github.com/VinsonFung/city-and-metro', target: '_blank', rel: 'noopener' }, 'VinsonFung/city-and-metro'), ' 修改，完整保留原作者版权与 ', h('a', { href: 'LICENSE.txt', target: '_blank', rel: 'noopener' }, 'Non-Commercial Use License 1.0'), ' 协议。'),
-          h('li', null, h('b', null, '地图与部署：'), '地理底图源自 ', h('a', { href: 'https://www.openstreetmap.org/copyright', target: '_blank', rel: 'noopener' }, 'OpenStreetMap'), '（ODbL 1.0）；在线站点由 ', h('a', { href: 'https://www.aliyun.com/product/esa', target: '_blank', rel: 'noopener' }, '阿里云 ESA'), ' 驱动。'))));
+        h('p', null, '收录济南、青岛、烟台、淄博、临沂、潍坊、济宁七座山东真实城市（50–66 km 都市圈与真实行政区划，涵盖 2000–2040 历史演进与规划展望）。'),
+        h('div', { class: 'about-mod-grid' },
+          h('div', { class: 'about-mod-sec' },
+            h('b', null, '站点归属与维护'),
+            h('div', null,
+              '本子站隶属于 ', h('a', { href: 'https://kirai.cn/', rel: 'noopener' }, 'kirai.cn（AzureHanChen）'),
+              '，代码托管于 ', h('a', { href: 'https://github.com/AzureHanChen/shandong-metro', target: '_blank', rel: 'noopener noreferrer' }, 'GitHub'),
+              '，由 ', h('a', { href: 'https://www.aliyun.com/product/esa', target: '_blank', rel: 'noopener noreferrer' }, '阿里云 ESA'),
+              ' 提供边缘加速，备案号 ', h('a', { href: 'https://beian.miit.gov.cn/', target: '_blank', rel: 'noopener noreferrer' }, '鲁ICP备2024101462号-3'), '。')),
+          h('div', { class: 'about-mod-sec' },
+            h('b', null, '原作者与非商业许可'),
+            h('div', null,
+              '本游戏为基于原作者 ', h('a', { href: 'https://github.com/VinsonFung', target: '_blank', rel: 'noopener noreferrer' }, 'VinsonFung'),
+              ' 作品《', h('a', { href: 'https://city-and-metro.pages.dev/', target: '_blank', rel: 'noopener noreferrer' }, '城市与地铁'),
+              '》（', h('a', { href: 'https://github.com/VinsonFung/city-and-metro', target: '_blank', rel: 'noopener noreferrer' }, '原始仓库'),
+              '）的非商业社区修改版，完整保留原作者版权与《非商业使用许可证 1.0》，严禁用于任何收费、广告或商业用途。'),
+            h('div', { class: 'about-mod-social' },
+              h('span', { class: 'muted' }, '原版官方社区：'),
+              h('a', { href: 'https://b23.tv/H18TUXD', target: '_blank', rel: 'noopener noreferrer' }, 'B站'), ' · ',
+              h('a', { href: 'https://xhslink.cn/o/5eRdolGBwyK', target: '_blank', rel: 'noopener noreferrer' }, '小红书'), ' · ',
+              h('a', { href: 'https://v.douyin.com/XdxVSS5NHK8/', target: '_blank', rel: 'noopener noreferrer' }, '抖音'))),
+          h('div', { class: 'about-mod-sec' },
+            h('b', null, '地理数据与第三方组件'),
+            h('div', null,
+              '山东七城地理底图源自 ', h('a', { href: 'https://www.openstreetmap.org/copyright', target: '_blank', rel: 'noopener noreferrer' }, 'OpenStreetMap'),
+              '（ODbL 1.0）；繁简转换采用 OpenCC-JS（MIT / Apache-2.0），路网求解内核含 Rust 标准库组件。'))),
+        h('div', { class: 'about-mod-acts' },
+          h('button', { class: 'btn sm', onclick: function () { self.showTextDoc('非商业使用许可证 1.0', 'LICENSE.txt', reopen); } }, ic('book', 14), '查看许可证原文'),
+          h('button', { class: 'btn sm', onclick: function () { self.showTextDoc('第三方资料与许可', 'THIRD_PARTY_NOTICES.txt', reopen); } }, ic('info', 14), '第三方声明'),
+          h('a', { class: 'btn sm primary', href: 'https://kirai.cn/', rel: 'noopener' }, '返回 kirai.cn 主站'))));
     this.openScreen(card, close);
   };
 })(window.CM);

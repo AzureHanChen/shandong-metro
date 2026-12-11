@@ -5,9 +5,9 @@
 // 深色主题下车辆是车灯（迎面白、背向红），列车亮起车窗。减少动态效果时只画一帧静止画面。
 (function (CM) {
   const D = CM.MENU_BG_DATA;
-  const MB = CM.MenuBg = { run: function () {} };
+  const MB = CM.MenuBg = { run: function () {}, setPaused: function () {} };
   if (!D) return;
-  const TRAIN_V = 1.1, TRAIN_DWELL = 1.6, TRAIN_GAP = 12, CAR_N = 1800;   // 列车最高速度（格/秒，画面加速）、停站秒数、同向间隔（格）、车辆数
+  const TRAIN_V = 1.1, TRAIN_DWELL = 1.6, TRAIN_GAP = 12, CAR_N = 560;   // 列车最高速度（格/秒，画面加速）、停站秒数、同向间隔（格）、车辆数（优化首页帧率）
   const dec = function (o) {
     const n = o.w.length, x = new Float32Array(n), y = new Float32Array(n), w = new Float32Array(n);
     for (let i = 0; i < n; i++) { x[i] = o.p[2 * i] / 1e4; y[i] = o.p[2 * i + 1] / 1e4; w[i] = o.w[i] / 100; }
@@ -89,13 +89,13 @@
     c.a = Math.min(c.a + dt / 0.5, J2 ? 1 : Math.min(1, left / 0.35));
   };
   // ---------- 画布 ----------
-  let cv = null, ctx = null, W = 0, H = 0, sc = 1, theme = '', cache = null, raf = 0, last = 0, on = false, offT = 0, sized = false;
+  let cv = null, ctx = null, W = 0, H = 0, sc = 1, theme = '', cache = null, raf = 0, last = 0, on = false, paused = false, offT = 0, sized = false;
   const dark = function () { return document.documentElement.dataset.theme === 'dark'; };
   const P0 = {};
   const resize = function () {   // 画布尺寸只在首次和窗口变化后读取（每帧读 clientWidth 会触发样式计算）
     if (sized) return W > 0;
     const box = cv.parentNode, cw = box.clientWidth, ch = box.clientHeight; if (!cw || !ch) return false;
-    const dpr = Math.min(1.5, window.devicePixelRatio || 1), k = Math.min(dpr, 2600 / cw);
+    const dpr = Math.min(1.25, window.devicePixelRatio || 1), k = Math.min(dpr, 1920 / cw);
     const w = Math.round(cw * k), h = Math.round(ch * k);
     if (w !== W || h !== H) { W = cv.width = w; H = cv.height = h; cache = null; }
     sc = W / D.w;   // 拍摄像素 → 画布像素
@@ -154,21 +154,43 @@
       ctx.save(); ctx.translate(x, y); ctx.rotate(Math.atan2(uy, ux));
       ctx.beginPath();
       if (ctx.roundRect) ctx.roundRect(-len / 2, -wid / 2, len, wid, wid / 2); else ctx.rect(-len / 2, -wid / 2, len, wid);
-      if (N) { ctx.shadowColor = P.c; ctx.shadowBlur = wid * 2.4; ctx.fillStyle = P.c; ctx.fill(); ctx.shadowBlur = 0; ctx.fillStyle = 'rgba(255,250,228,0.95)'; ctx.fillRect(-len * 0.4, -wid * 0.16, len * 0.8, wid * 0.32); }
-      else { ctx.shadowColor = 'rgba(30,45,70,0.35)'; ctx.shadowBlur = wid; ctx.lineWidth = Math.max(1.4, wid * 0.42); ctx.strokeStyle = '#ffffff'; ctx.stroke(); ctx.shadowBlur = 0; ctx.fillStyle = P.c; ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,0.75)'; ctx.fillRect(-len * 0.36, -wid * 0.12, len * 0.72, wid * 0.24); }
+      if (N) {
+        // 用半透明外框替代昂贵的 ctx.shadowBlur，彻底消除每帧软件高斯模糊开销
+        ctx.globalAlpha = 0.28; ctx.fillStyle = P.c;
+        if (ctx.roundRect) { ctx.beginPath(); ctx.roundRect(-len / 2 - wid * 0.45, -wid * 0.95, len + wid * 0.9, wid * 1.9, wid * 0.95); ctx.fill(); }
+        ctx.globalAlpha = 1; ctx.beginPath();
+        if (ctx.roundRect) ctx.roundRect(-len / 2, -wid / 2, len, wid, wid / 2); else ctx.rect(-len / 2, -wid / 2, len, wid);
+        ctx.fillStyle = P.c; ctx.fill();
+        ctx.fillStyle = 'rgba(255,250,228,0.95)'; ctx.fillRect(-len * 0.4, -wid * 0.16, len * 0.8, wid * 0.32);
+      } else {
+        ctx.lineWidth = Math.max(1.4, wid * 0.42); ctx.strokeStyle = 'rgba(255,255,255,0.95)'; ctx.stroke();
+        ctx.fillStyle = P.c; ctx.fill();
+        ctx.fillStyle = 'rgba(255,255,255,0.75)'; ctx.fillRect(-len * 0.36, -wid * 0.12, len * 0.72, wid * 0.24);
+      }
       ctx.restore();
     }
   };
   const frame = function (t) {
-    raf = 0; if (!on) return;
+    raf = 0; if (!on || paused) return;
     const dt = last ? Math.min(0.1, (t - last) / 1000) : 0;
-    if (last && dt < 0.024) { raf = requestAnimationFrame(frame); return; }   // 约 40 帧 / 秒就够流畅
+    if (last && dt < 0.032) { raf = requestAnimationFrame(frame); return; }   // 约 30 帧 / 秒，更流畅省电
     last = t;
     if (!document.hidden) { for (const T of trains) stepTrain(T, dt); for (const c of cars) stepCar(c, dt); draw(); }
     raf = requestAnimationFrame(frame);
   };
   // Redraw once if the movement preference or display scale changes on the menu.
   const reduced = function () { return CM.Settings && CM.Settings.reducedMotion ? CM.Settings.reducedMotion() : false; };
+  MB.setPaused = function (p) {
+    paused = !!p;
+    const el = document.getElementById('menubg');
+    if (el) el.style.setProperty('--cm-menu-motion', (paused || reduced()) ? 'paused' : 'running');
+    if (paused) {
+      if (raf) { cancelAnimationFrame(raf); raf = 0; }
+    } else if (on && !reduced()) {
+      last = 0;
+      if (!raf) raf = requestAnimationFrame(frame);
+    }
+  };
   MB.run = function (show) {
     clearTimeout(offT);
     if (!show) { offT = setTimeout(function () { on = false; if (raf) { cancelAnimationFrame(raf); raf = 0; } }, 700); return; }   // 背景淡出后再停
@@ -179,8 +201,8 @@
       new MutationObserver(function () { if (theme !== (dark() ? 'd' : 'l')) draw(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
       window.addEventListener('resize', function () { sized = false; if (cv) draw(); });
     }
-    document.getElementById('menubg').style.setProperty('--cm-menu-motion', reduced() ? 'paused' : 'running');
+    document.getElementById('menubg').style.setProperty('--cm-menu-motion', (paused || reduced()) ? 'paused' : 'running');
     if (reduced()) { on = false; draw(); return; }
-    if (!on) { on = true; last = 0; draw(); if (!raf) raf = requestAnimationFrame(frame); }
+    if (!on) { on = true; last = 0; draw(); if (!paused && !raf) raf = requestAnimationFrame(frame); }
   };
 })(window.CM);
