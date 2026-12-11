@@ -119,6 +119,38 @@
       g.beginPath(); g.arc(P0.x * W, P0.y * H, r, 0, Math.PI * 2);
       g.fillStyle = N ? '#162133' : '#ffffff'; g.fill(); g.lineWidth = Math.max(1, r * 0.45); g.strokeStyle = N ? P.c : '#3b4656'; g.stroke();
     }
+    // 预览图地标地铁站名（绘制在静态缓存层，每帧零额外开销）
+    if (Array.isArray(D.labels) && D.labels.length) {
+      const fs = Math.max(10, Math.round(W * 0.0085));
+      g.font = '600 ' + fs + 'px -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif';
+      g.textBaseline = 'middle';
+      g.textAlign = 'left';
+      const padX = Math.round(fs * 0.48), padY = Math.round(fs * 0.28), bh = fs + padY * 2;
+      const placed = [];
+      for (const lb of D.labels) {
+        const lx = (lb.x / 1e4) * W, ly = (lb.y / 1e4) * H;
+        const tw = g.measureText(lb.n).width;
+        const bw = tw + padX * 2 + fs * 0.65;
+        const bx = lx + fs * 0.55, by = ly - bh / 2;
+        if (bx + bw > W - 12 || by < 10 || by + bh > H - 10) continue;
+        // 简单碰撞避让，防止站名互相重叠
+        if (placed.some(function (b) { return bx < b[2] + 4 && bx + bw > b[0] - 4 && by < b[3] + 3 && by + bh > b[1] - 3; })) continue;
+        placed.push([bx, by, bx + bw, by + bh]);
+        g.beginPath();
+        if (g.roundRect) g.roundRect(bx, by, bw, bh, bh / 2); else g.rect(bx, by, bw, bh);
+        g.fillStyle = N ? 'rgba(13, 20, 34, 0.82)' : 'rgba(255, 255, 255, 0.88)';
+        g.fill();
+        g.lineWidth = 1;
+        g.strokeStyle = N ? 'rgba(255, 255, 255, 0.16)' : 'rgba(15, 23, 42, 0.12)';
+        g.stroke();
+        g.beginPath();
+        g.arc(bx + padX + fs * 0.2, ly, fs * 0.22, 0, Math.PI * 2);
+        g.fillStyle = lb.c;
+        g.fill();
+        g.fillStyle = N ? '#eef4ff' : '#1e293b';
+        g.fillText(lb.n, bx + padX + fs * 0.6, ly + 0.5);
+      }
+    }
     return c;
   };
   const CAR_L = ['#3d4757', '#556070', '#2b3442', '#6b7686', '#b03a2e', '#24527e', '#c98417', '#3d4757'];

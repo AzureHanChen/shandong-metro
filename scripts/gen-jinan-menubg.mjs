@@ -19,25 +19,26 @@ const OUT_LIGHT = path.join(ROOT, 'img', 'menu-bg-light.webp');
 const OUT_DARK = path.join(ROOT, 'img', 'menu-bg-dark.webp');
 const OUT_DATA = path.join(ROOT, 'js', 'menubg-data.js');
 
-// Real Jinan Metro corridors (lat, lon) with official-inspired line colors
+// Real Jinan Metro corridors (WGS-84 lat, lon) with official line colors & landmark station names
+// Each point: [lat, lon] or [lat, lon, '站名']
 const JINAN_LINES = [
-  // 1号线 (紫): 创新谷 -> 大学城 -> 玉符河 -> 王府庄 -> 济南西站 -> 方特
+  // 1号线 (紫): 创新谷 -> 大学城 -> 玉符河 -> 王府庄 -> 大杨 -> 济南西站 -> 方特
   {
     c: '#8e44ad',
     pts: [
-      [36.535, 116.808], [36.555, 116.818], [36.582, 116.835],
-      [36.605, 116.858], [36.628, 116.878], [36.648, 116.885],
-      [36.6697, 116.8906], [36.690, 116.894], [36.705, 116.901],
+      [36.535, 116.808], [36.558, 116.819], [36.582, 116.836],
+      [36.606, 116.858], [36.628, 116.878, '王府庄'], [36.651, 116.889],
+      [36.6697, 116.8906, '济南西站'], [36.691, 116.890], [36.712, 116.889],
     ],
   },
-  // 2号线 (黄): 王府庄 -> 腊山 -> 二环西 -> 济泺路 -> 历山路 -> 八涧堡 -> 鲍山 -> 彭家庄
+  // 2号线 (黄): 王府庄 -> 腊山 -> 济泺路 -> 历山路 -> 七里堡 -> 八涧堡 -> 凤凰路 -> 彭家庄
   {
     c: '#e6a817',
     pts: [
-      [36.628, 116.878], [36.644, 116.905], [36.655, 116.925],
-      [36.674, 116.942], [36.688, 116.968], [36.691, 116.996],
-      [36.692, 117.022], [36.692, 117.052], [36.693, 117.082],
-      [36.695, 117.116], [36.696, 117.152], [36.694, 117.195],
+      [36.628, 116.878], [36.649, 116.912], [36.667, 116.935],
+      [36.683, 116.960], [36.690, 116.992, '济泺路'], [36.691, 117.015],
+      [36.692, 117.037, '历山路'], [36.693, 117.064], [36.695, 117.090],
+      [36.697, 117.116, '八涧堡'], [36.697, 117.148], [36.695, 117.195],
       [36.690, 117.245],
     ],
   },
@@ -45,41 +46,43 @@ const JINAN_LINES = [
   {
     c: '#0068b7',
     pts: [
-      [36.608, 117.124], [36.626, 117.122], [36.642, 117.120],
-      [36.653, 117.119], [36.670, 117.118], [36.686, 117.117],
-      [36.695, 117.116], [36.712, 117.125], [36.726, 117.139],
-      [36.738, 117.152], [36.768, 117.175], [36.808, 117.198],
+      [36.607, 117.131], [36.624, 117.125], [36.640, 117.120, '龙奥大厦'],
+      [36.654, 117.118, '奥体中心'], [36.665, 117.117], [36.682, 117.116],
+      [36.697, 117.116], [36.715, 117.131], [36.727, 117.143],
+      [36.742, 117.152, '济南东站'], [36.774, 117.176], [36.814, 117.198],
       [36.857, 117.216],
     ],
   },
-  // 4号线 (绿，经十路东西大动脉): 小高庄 -> 腊山 -> 市立五院 -> 泉城公园 -> 千佛山 -> 燕山立交 -> 奥体中心 -> 唐冶 -> 彭家庄
+  // 4号线 (绿，经十路东西大动脉): 小高庄 -> 腊山 -> 市立五院 -> 省体育中心 -> 泉城公园 -> 千佛山 -> 燕山立交 -> 奥体中心 -> 唐冶 -> 彭家庄
   {
     c: '#009a44',
     pts: [
-      [36.650, 116.860], [36.644, 116.905], [36.650, 116.948],
-      [36.652, 116.982], [36.651, 117.015], [36.651, 117.042],
-      [36.651, 117.068], [36.652, 117.095], [36.653, 117.119],
-      [36.656, 117.148], [36.662, 117.180], [36.675, 117.212],
-      [36.690, 117.245],
+      [36.648, 116.862], [36.649, 116.912, '腊山'], [36.654, 116.952],
+      [36.653, 116.985], [36.651, 117.012], [36.650, 117.024, '泉城公园'],
+      [36.649, 117.041, '千佛山'], [36.651, 117.064], [36.652, 117.084],
+      [36.653, 117.105], [36.654, 117.118], [36.657, 117.148],
+      [36.664, 117.180], [36.676, 117.212], [36.690, 117.245],
     ],
   },
-  // 6号线 (青，串联三大火车站 + 大明湖 + CBD): 位里庄 -> 济南西站 -> 济南站 -> 大明湖 -> CBD绸带公园 -> 软件园 -> 济南东站
+  // 6号线 (青，串联济南西站-济南站-大明湖-CBD-软件园-济南东站)
   {
     c: '#00a0a8',
     pts: [
-      [36.670, 116.855], [36.6697, 116.8906], [36.670, 116.935],
-      [36.6713, 116.9906], [36.6745, 117.0225], [36.673, 117.055],
-      [36.667, 117.082], [36.659, 117.105], [36.664, 117.136],
-      [36.680, 117.152], [36.708, 117.155], [36.738, 117.152],
+      [36.670, 116.855], [36.6697, 116.8906], [36.670, 116.940],
+      [36.6713, 116.9906, '济南站'], [36.678, 117.024, '大明湖'], [36.676, 117.058],
+      [36.670, 117.084], [36.664, 117.105, '绸带公园'], [36.665, 117.117],
+      [36.669, 117.141], [36.695, 117.152], [36.718, 117.153],
+      [36.742, 117.152],
     ],
   },
-  // 7号线 (红，南北跨黄河大动脉): 凤凰南路 -> 龙奥 -> CBD -> 洪家楼 -> 华山北 -> 跨黄河起步区
+  // 7号线 (红，南北跨黄河起步区): 凤凰南路 -> 历下广场 -> 绸带公园 -> 洪家楼 -> 历山北路 -> 华山北 -> 起步区
   {
     c: '#d9383a',
     pts: [
-      [36.612, 117.098], [36.635, 117.101], [36.659, 117.105],
-      [36.678, 117.096], [36.692, 117.082], [36.715, 117.078],
-      [36.742, 117.075], [36.775, 117.072], [36.805, 117.070],
+      [36.612, 117.105], [36.635, 117.105], [36.653, 117.105],
+      [36.664, 117.105], [36.678, 117.086], [36.688, 117.068, '洪家楼'],
+      [36.706, 117.054], [36.734, 117.058], [36.762, 117.056],
+      [36.795, 117.055],
     ],
   },
 ];
@@ -169,7 +172,7 @@ async function main() {
     document.documentElement.dataset.theme = 'light';
     CM.newGame({ map: 'jn', mode: 'free', name: 'menubg', startYear: 2020, unlockAll: true });
   });
-  await page.waitForFunction(() => CM.game && CM.game.city && CM.R && CM.R.game === CM.game && !CM.game.loading, { timeout: 90000 });
+  await page.waitForFunction(() => CM.game && CM.game.city && CM.R && CM.R.game === CM.game && !CM.game.loading, null, { timeout: 180000 });
 
   const camInfo = await page.evaluate(() => {
     const g = CM.game, r = CM.R;
@@ -226,12 +229,13 @@ async function main() {
 
   const preparedLines = JINAN_LINES.map((ln) => ({
     c: ln.c,
-    pts: smoothCatmull(ln.pts, 4),
+    pts: smoothCatmull(ln.pts.map((p) => [p[0], p[1]]), 4),
     stIdx: ln.pts.map((_, idx) => idx * 4),
+    labels: ln.pts.map((p, idx) => (p[2] ? [idx * 4, p[2]] : null)).filter(Boolean),
   }));
 
   const projData = await page.evaluate((jinanLines) => {
-    const r = CM.R, G = CM.GEOS.jn, P = G.proj;
+    const r = CM.R, G = CM.GEOS.jn, P = G.proj, city = CM.game.city;
     r.computeTransform();
     const W = r.w, H = r.h;
     const llW = (lat, lon) => [(lon - P.lon0) * P.kx, (P.lat0 - lat) * P.ky];
@@ -240,8 +244,10 @@ async function main() {
       return [Math.round((s.x / W) * 10000), Math.round((s.y / H) * 10000)];
     };
 
+    const labels = [];
     const lines = jinanLines.map((ln) => {
       const p = [], w = [], st = [];
+      const lblMap = new Map(ln.labels);
       let acc = 0;
       for (let i = 0; i < ln.pts.length; i++) {
         const [wx, wy] = llW(ln.pts[i][0], ln.pts[i][1]);
@@ -253,46 +259,43 @@ async function main() {
         p.push(sp[0], sp[1]);
         w.push(Math.round(acc * 100));
         if (ln.stIdx.includes(i)) st.push(Math.round(acc * 100));
+        if (lblMap.has(i) && sp[0] >= 2400 && sp[0] <= 9500 && sp[1] >= 700 && sp[1] <= 9300) {
+          labels.push({ n: lblMap.get(i), x: sp[0], y: sp[1], c: ln.c });
+        }
       }
       return { p, w, c: ln.c, st };
     });
 
-    const decPoly = (str) => {
-      let i = 0, x = 0, y = 0;
-      const out = [];
-      while (i < str.length) {
-        let b, shift = 0, res = 0;
-        do { b = str.charCodeAt(i++) - 63; res |= (b & 31) << shift; shift += 5; } while (b >= 32);
-        x += (res & 1) ? ~(res >> 1) : (res >> 1);
-        shift = 0; res = 0;
-        do { b = str.charCodeAt(i++) - 63; res |= (b & 31) << shift; shift += 5; } while (b >= 32);
-        y += (res & 1) ? ~(res >> 1) : (res >> 1);
-        out.push([x / 100, y / 100]);
-      }
-      return out;
-    };
-
+    // Directly use decoded CM.Geo.roads (1/64 cell precision) instead of mis-scaled /100 decoder!
+    // Also skip non-bridge segments whose midpoint falls in water so vehicles never drive on rivers.
     const roads = [];
-    for (const rd of G.roads) {
-      const k = rd[1];
+    for (const rd of CM.Geo.roads) {
+      const k = rd.cls;
       if (k < 3) continue;
-      const pts = typeof rd[3] === 'string' ? decPoly(rd[3]) : rd[3];
-      if (!pts || pts.length < 2) continue;
-      let vis = false;
+      const flat = rd.p;
+      if (!flat || flat.length < 4) continue;
+      const isBridge = (rd.flags & 1) !== 0;
+      let vis = false, wetPts = 0, totPts = 0;
       const spts = [], warr = [];
       let acc = 0;
-      for (let i = 0; i < pts.length; i++) {
-        const [wx, wy] = pts[i];
-        if (i > 0) acc += Math.hypot(wx - pts[i - 1][0], wy - pts[i - 1][1]);
+      for (let i = 0; i < flat.length; i += 2) {
+        const wx = flat[i], wy = flat[i + 1];
+        if (i > 0) acc += Math.hypot(wx - flat[i - 2], wy - flat[i - 1]);
+        if (!isBridge) {
+          const c = city.cellAt(wx, wy);
+          totPts++;
+          if (c >= 0 && city.landFrac[c] < 0.35) wetPts++;
+        }
         const sp = proj(wx, wy);
         if (sp[0] >= -1500 && sp[0] <= 11500 && sp[1] >= -1500 && sp[1] <= 11500) vis = true;
         spts.push(sp[0], sp[1]);
         warr.push(Math.round(acc * 100));
       }
       if (!vis || acc < 1.8) continue;
+      if (!isBridge && totPts > 0 && wetPts / totPts > 0.25) continue;
       roads.push({ k: k >= 4 ? 4 : 3, p: spts, w: warr });
     }
-    return { v: 1, w: 3200, h: 1800, lines, roads };
+    return { v: 2, w: 3200, h: 1800, lines, labels, roads };
   }, preparedLines);
 
   console.log(`Projected ${projData.lines.length} Jinan Metro lines and ${projData.roads.length} roads`);
